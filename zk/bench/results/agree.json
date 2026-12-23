@@ -1,0 +1,1166 @@
+{
+ "cases": [
+  {
+   "fixture": "real0.npz",
+   "trial": "honest",
+   "native": true,
+   "chain": true
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 252164",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 197236",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 246491",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 233710",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 245276",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 200703",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 224501",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 112105",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 218529",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 30972",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 301678",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 3807",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 6651",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 275404",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 39582",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "bit flip at byte 9050",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "other root",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "other n",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "other use",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "other position",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "other token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "other next token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real0.npz",
+   "trial": "other out flag",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "honest",
+   "native": true,
+   "chain": true
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 253130",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 258999",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 189237",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 266631",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 197551",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 298143",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 259185",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 257922",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 121490",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 255014",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 258634",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 48464",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 147435",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 120489",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 28636",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "bit flip at byte 72042",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "other root",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "other n",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "other use",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "other position",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "other token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "other next token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real1.npz",
+   "trial": "other out flag",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "honest",
+   "native": true,
+   "chain": true
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 262126",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 288664",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 174406",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 140898",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 87483",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 7647",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 50581",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 243765",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 178723",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 52573",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 26491",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 100571",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 254450",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 111244",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 174595",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "bit flip at byte 82562",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "other root",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "other n",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "other use",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "other position",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "other token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "other next token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real2.npz",
+   "trial": "other out flag",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "honest",
+   "native": true,
+   "chain": true
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 172425",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 215717",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 252062",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 11605",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 90126",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 178462",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 264939",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 294097",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 279857",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 49566",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 2520",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 128053",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 87848",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 270993",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 49163",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "bit flip at byte 266543",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "other root",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "other n",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "other use",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "other position",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "other token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "other next token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "real3.npz",
+   "trial": "other out flag",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "honest",
+   "native": true,
+   "chain": true
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 30888",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 38474",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 171769",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 159394",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 154489",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 63969",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 29831",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 90041",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 189374",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 126005",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 74795",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 6569",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 189289",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 180833",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 15182",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "bit flip at byte 177701",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "other root",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "other n",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "other use",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "other position",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "other token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "other next token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny0.npz",
+   "trial": "other out flag",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "honest",
+   "native": true,
+   "chain": true
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 89859",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 128839",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 129678",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 133324",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 60588",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 179551",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 83965",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 178232",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 41664",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 192772",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 131215",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 46573",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 162008",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 175593",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 118267",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "bit flip at byte 177740",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "other root",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "other n",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "other use",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "other position",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "other token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "other next token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny1.npz",
+   "trial": "other out flag",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "honest",
+   "native": true,
+   "chain": true
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 187775",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 111392",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 131383",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 73490",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 113647",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 181811",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 53655",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 147987",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 79387",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 97390",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 193670",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 136990",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 59743",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 148062",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 117763",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "bit flip at byte 140321",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "other root",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "other n",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "other use",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "other position",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "other token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "other next token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny2.npz",
+   "trial": "other out flag",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "honest",
+   "native": true,
+   "chain": true
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 46590",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 36912",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 30598",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 157973",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 93285",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 74830",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 146747",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 140321",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 158842",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 151842",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 183373",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 115401",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 162803",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 47585",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 155021",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "bit flip at byte 175988",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "other root",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "other n",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "other use",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "other position",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "other token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "other next token",
+   "native": false,
+   "chain": false
+  },
+  {
+   "fixture": "tiny3.npz",
+   "trial": "other out flag",
+   "native": false,
+   "chain": false
+  }
+ ],
+ "tried": 192,
+ "agree": 192,
+ "accepted_tampered_native": 0,
+ "accepted_tampered_chain": 0,
+ "_meta": {
+  "utc": "2026-12-22 23:19:23",
+  "commit": "5fbbfbd",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "threads": 2
+ }
+}

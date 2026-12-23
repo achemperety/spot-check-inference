@@ -1,0 +1,172 @@
+{
+ "64": {
+  "runs": [
+   {
+    "positions": 63,
+    "values": 709632,
+    "keccak_tree_s": 0.000825,
+    "poseidon2_tree_s": 0.00238,
+    "poseidon2_perms": 29824,
+    "poseidon2_proof_s": 0.0569,
+    "keccak_perms": 10586,
+    "keccak_proof_s": 11.738,
+    "guard": 0
+   },
+   {
+    "positions": 63,
+    "values": 709632,
+    "keccak_tree_s": 0.000623,
+    "poseidon2_tree_s": 0.002376,
+    "poseidon2_perms": 29824,
+    "poseidon2_proof_s": 0.0574,
+    "keccak_perms": 10586,
+    "keccak_proof_s": 11.5959,
+    "guard": 0
+   },
+   {
+    "positions": 63,
+    "values": 709632,
+    "keccak_tree_s": 0.000806,
+    "poseidon2_tree_s": 0.002445,
+    "poseidon2_perms": 29824,
+    "poseidon2_proof_s": 0.0581,
+    "keccak_perms": 10586,
+    "keccak_proof_s": 11.2823,
+    "guard": 0
+   }
+  ],
+  "keccak_tree_s": 0.000806,
+  "poseidon2_tree_s": 0.00238,
+  "poseidon2_proof_s": 0.0574,
+  "keccak_proof_s": 11.5959
+ },
+ "128": {
+  "runs": [
+   {
+    "positions": 127,
+    "values": 1430528,
+    "keccak_tree_s": 0.001071,
+    "poseidon2_tree_s": 0.00371,
+    "poseidon2_perms": 59862,
+    "poseidon2_proof_s": 0.0889,
+    "keccak_perms": 21210,
+    "keccak_proof_s": 17.6822,
+    "guard": 0
+   },
+   {
+    "positions": 127,
+    "values": 1430528,
+    "keccak_tree_s": 0.001082,
+    "poseidon2_tree_s": 0.004871,
+    "poseidon2_perms": 59862,
+    "poseidon2_proof_s": 0.1618,
+    "keccak_perms": 21210,
+    "keccak_proof_s": 28.9927,
+    "guard": 0
+   },
+   {
+    "positions": 127,
+    "values": 1430528,
+    "keccak_tree_s": 0.001065,
+    "poseidon2_tree_s": 0.003639,
+    "poseidon2_perms": 59862,
+    "poseidon2_proof_s": 0.0978,
+    "keccak_perms": 21210,
+    "keccak_proof_s": 17.6586,
+    "guard": 0
+   }
+  ],
+  "keccak_tree_s": 0.001071,
+  "poseidon2_tree_s": 0.00371,
+  "poseidon2_proof_s": 0.0978,
+  "keccak_proof_s": 17.6822
+ },
+ "256": {
+  "runs": [
+   {
+    "positions": 255,
+    "values": 2872320,
+    "keccak_tree_s": 0.001981,
+    "poseidon2_tree_s": 0.007404,
+    "poseidon2_perms": 119936,
+    "poseidon2_proof_s": 0.1851,
+    "keccak_perms": 42458,
+    "keccak_proof_s": 36.3866,
+    "guard": 0
+   },
+   {
+    "positions": 255,
+    "values": 2872320,
+    "keccak_tree_s": 0.001981,
+    "poseidon2_tree_s": 0.009566,
+    "poseidon2_perms": 119936,
+    "poseidon2_proof_s": 0.2255,
+    "keccak_perms": 42458,
+    "keccak_proof_s": 44.2572,
+    "guard": 0
+   },
+   {
+    "positions": 255,
+    "values": 2872320,
+    "keccak_tree_s": 0.002488,
+    "poseidon2_tree_s": 0.009541,
+    "poseidon2_perms": 119936,
+    "poseidon2_proof_s": 0.2218,
+    "keccak_perms": 42458,
+    "keccak_proof_s": 45.1618,
+    "guard": 0
+   }
+  ],
+  "keccak_tree_s": 0.001981,
+  "poseidon2_tree_s": 0.009541,
+  "poseidon2_proof_s": 0.2218,
+  "keccak_proof_s": 44.2572
+ },
+ "512": {
+  "runs": [
+   {
+    "positions": 511,
+    "values": 5755904,
+    "keccak_tree_s": 0.003812,
+    "poseidon2_tree_s": 0.019775,
+    "poseidon2_perms": 240086,
+    "poseidon2_proof_s": 0.4763,
+    "keccak_perms": 84954,
+    "keccak_proof_s": 93.9511,
+    "guard": 0
+   },
+   {
+    "positions": 511,
+    "values": 5755904,
+    "keccak_tree_s": 0.004832,
+    "poseidon2_tree_s": 0.019233,
+    "poseidon2_perms": 240086,
+    "poseidon2_proof_s": 0.4809,
+    "keccak_perms": 84954,
+    "keccak_proof_s": 87.2076,
+    "guard": 0
+   },
+   {
+    "positions": 511,
+    "values": 5755904,
+    "keccak_tree_s": 0.004918,
+    "poseidon2_tree_s": 0.019854,
+    "poseidon2_perms": 240086,
+    "poseidon2_proof_s": 0.4738,
+    "keccak_perms": 84954,
+    "keccak_proof_s": 87.2576,
+    "guard": 0
+   }
+  ],
+  "keccak_tree_s": 0.004832,
+  "poseidon2_tree_s": 0.019775,
+  "poseidon2_proof_s": 0.4763,
+  "keccak_proof_s": 87.2576
+ },
+ "_meta": {
+  "utc": "2026-12-22 23:19:15",
+  "commit": "5fbbfbd",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "threads": 2
+ }
+}

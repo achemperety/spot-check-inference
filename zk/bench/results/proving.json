@@ -1,0 +1,1145 @@
+{
+ "P1": {
+  "128": {
+   "median_native_s": 0.6771874005025893,
+   "median_wall_s": 0.6775095174998569,
+   "median_bytes": 379020.0,
+   "runs": [
+    {
+     "native_s": 0.7916794690027018,
+     "wall_s": 0.7920086759986589,
+     "verify_s": 0.006275874002312776,
+     "bytes": 379436,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0074,
+      "commit A": 0.0885,
+      "commit A2": 0.1288,
+      "functional": 0.0414,
+      "gkr": 0.1124,
+      "gkr.leaves": 0.0257,
+      "inner commit": 0.0376,
+      "pass": 0.0928,
+      "queries": 0.0248,
+      "requests": 0.0382,
+      "row fold": 0.0214,
+      "stage1": 0.1743,
+      "stage2": 0.1629,
+      "weight queries": 0.0072,
+      "witness": 0.0677
+     }
+    },
+    {
+     "native_s": 0.654166754000471,
+     "wall_s": 0.6544551350016263,
+     "verify_s": 0.006384420994436368,
+     "bytes": 378734,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0074,
+      "commit A": 0.0523,
+      "commit A2": 0.1497,
+      "functional": 0.0484,
+      "gkr": 0.0698,
+      "gkr.leaves": 0.0225,
+      "inner commit": 0.0347,
+      "pass": 0.0723,
+      "queries": 0.022,
+      "requests": 0.0379,
+      "row fold": 0.0216,
+      "stage1": 0.1186,
+      "stage2": 0.1113,
+      "weight queries": 0.0082,
+      "witness": 0.0585
+     }
+    },
+    {
+     "native_s": 0.6737979300014558,
+     "wall_s": 0.6741111390001606,
+     "verify_s": 0.0061744349950458854,
+     "bytes": 378448,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0075,
+      "commit A": 0.0645,
+      "commit A2": 0.1342,
+      "functional": 0.0394,
+      "gkr": 0.0796,
+      "gkr.leaves": 0.0233,
+      "inner commit": 0.0309,
+      "pass": 0.0741,
+      "queries": 0.0169,
+      "requests": 0.0542,
+      "row fold": 0.0222,
+      "stage1": 0.1207,
+      "stage2": 0.1125,
+      "weight queries": 0.0052,
+      "witness": 0.0738
+     }
+    },
+    {
+     "native_s": 0.6805768710037228,
+     "wall_s": 0.6809078959995531,
+     "verify_s": 0.0062980439979583025,
+     "bytes": 379176,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0071,
+      "commit A": 0.0678,
+      "commit A2": 0.1403,
+      "functional": 0.0411,
+      "gkr": 0.0822,
+      "gkr.leaves": 0.0241,
+      "inner commit": 0.0306,
+      "pass": 0.0753,
+      "queries": 0.0225,
+      "requests": 0.0473,
+      "row fold": 0.0211,
+      "stage1": 0.1262,
+      "stage2": 0.1176,
+      "weight queries": 0.0047,
+      "witness": 0.0645
+     }
+    },
+    {
+     "native_s": 0.6924962880002568,
+     "wall_s": 0.6928098089993,
+     "verify_s": 0.006132661001174711,
+     "bytes": 379436,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0076,
+      "commit A": 0.065,
+      "commit A2": 0.1348,
+      "functional": 0.0485,
+      "gkr": 0.0821,
+      "gkr.leaves": 0.024,
+      "inner commit": 0.0366,
+      "pass": 0.0772,
+      "queries": 0.0253,
+      "requests": 0.0466,
+      "row fold": 0.0265,
+      "stage1": 0.1216,
+      "stage2": 0.1131,
+      "weight queries": 0.0086,
+      "witness": 0.0646
+     }
+    },
+    {
+     "native_s": 0.5930554899969138,
+     "wall_s": 0.5933939989990904,
+     "verify_s": 0.006185185004142113,
+     "bytes": 378864,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0069,
+      "commit A": 0.0523,
+      "commit A2": 0.1149,
+      "functional": 0.0353,
+      "gkr": 0.069,
+      "gkr.leaves": 0.0219,
+      "inner commit": 0.0296,
+      "pass": 0.0689,
+      "queries": 0.0182,
+      "requests": 0.0467,
+      "row fold": 0.0204,
+      "stage1": 0.1115,
+      "stage2": 0.1023,
+      "weight queries": 0.0051,
+      "witness": 0.0611
+     }
+    }
+   ]
+  },
+  "64": {
+   "median_native_s": 0.6323561085009715,
+   "median_wall_s": 0.6326847905002069,
+   "median_bytes": 380631.0,
+   "runs": [
+    {
+     "native_s": 0.6035886489989934,
+     "wall_s": 0.6039240530008101,
+     "verify_s": 0.006108975001552608,
+     "bytes": 379780,
+     "accepted": true,
+     "times": {
+      "assemble": 0.007,
+      "commit A": 0.0649,
+      "commit A2": 0.1314,
+      "functional": 0.0347,
+      "gkr": 0.0795,
+      "gkr.leaves": 0.0218,
+      "inner commit": 0.0265,
+      "pass": 0.0733,
+      "queries": 0.0231,
+      "requests": 0.0147,
+      "row fold": 0.0164,
+      "stage1": 0.1146,
+      "stage2": 0.1066,
+      "weight queries": 0.003,
+      "witness": 0.0634
+     }
+    },
+    {
+     "native_s": 0.6062566530017648,
+     "wall_s": 0.6066472640013671,
+     "verify_s": 0.007455831000697799,
+     "bytes": 380352,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0067,
+      "commit A": 0.0558,
+      "commit A2": 0.1302,
+      "functional": 0.0438,
+      "gkr": 0.0728,
+      "gkr.leaves": 0.0215,
+      "inner commit": 0.0336,
+      "pass": 0.0711,
+      "queries": 0.0234,
+      "requests": 0.0156,
+      "row fold": 0.0204,
+      "stage1": 0.1113,
+      "stage2": 0.1039,
+      "weight queries": 0.0046,
+      "witness": 0.0651
+     }
+    },
+    {
+     "native_s": 0.6606463429998257,
+     "wall_s": 0.6610774540022248,
+     "verify_s": 0.007588954002130777,
+     "bytes": 380910,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0072,
+      "commit A": 0.0644,
+      "commit A2": 0.1355,
+      "functional": 0.0444,
+      "gkr": 0.0801,
+      "gkr.leaves": 0.0222,
+      "inner commit": 0.0323,
+      "pass": 0.0833,
+      "queries": 0.0228,
+      "requests": 0.0169,
+      "row fold": 0.0204,
+      "stage1": 0.1288,
+      "stage2": 0.1206,
+      "weight queries": 0.0046,
+      "witness": 0.0761
+     }
+    },
+    {
+     "native_s": 0.6535257779978565,
+     "wall_s": 0.6538573790021474,
+     "verify_s": 0.006390427995938808,
+     "bytes": 381104,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0073,
+      "commit A": 0.0657,
+      "commit A2": 0.1421,
+      "functional": 0.0438,
+      "gkr": 0.0822,
+      "gkr.leaves": 0.0228,
+      "inner commit": 0.0319,
+      "pass": 0.0802,
+      "queries": 0.0176,
+      "requests": 0.0165,
+      "row fold": 0.021,
+      "stage1": 0.1257,
+      "stage2": 0.1173,
+      "weight queries": 0.0036,
+      "witness": 0.0707
+     }
+    },
+    {
+     "native_s": 0.6304756080062361,
+     "wall_s": 0.6308123970011366,
+     "verify_s": 0.006053889999748208,
+     "bytes": 380170,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0062,
+      "commit A": 0.071,
+      "commit A2": 0.1384,
+      "functional": 0.0382,
+      "gkr": 0.0794,
+      "gkr.leaves": 0.022,
+      "inner commit": 0.0317,
+      "pass": 0.0753,
+      "queries": 0.0207,
+      "requests": 0.0151,
+      "row fold": 0.0179,
+      "stage1": 0.1197,
+      "stage2": 0.1117,
+      "weight queries": 0.0039,
+      "witness": 0.064
+     }
+    },
+    {
+     "native_s": 0.6342366089957068,
+     "wall_s": 0.6345571839992772,
+     "verify_s": 0.006296265994023997,
+     "bytes": 381188,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0064,
+      "commit A": 0.0651,
+      "commit A2": 0.1375,
+      "functional": 0.0363,
+      "gkr": 0.0813,
+      "gkr.leaves": 0.0225,
+      "inner commit": 0.0314,
+      "pass": 0.078,
+      "queries": 0.0231,
+      "requests": 0.0162,
+      "row fold": 0.0177,
+      "stage1": 0.1226,
+      "stage2": 0.1144,
+      "weight queries": 0.009,
+      "witness": 0.0643
+     }
+    }
+   ]
+  },
+  "256": {
+   "median_native_s": 0.7249287205013388,
+   "median_wall_s": 0.7252922544976173,
+   "median_bytes": 393156.0,
+   "runs": [
+    {
+     "native_s": 0.7210086999984924,
+     "wall_s": 0.7213611269980902,
+     "verify_s": 0.008327318995725363,
+     "bytes": 391064,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0084,
+      "commit A": 0.0645,
+      "commit A2": 0.1348,
+      "functional": 0.0524,
+      "gkr": 0.0891,
+      "gkr.leaves": 0.0263,
+      "inner commit": 0.0363,
+      "pass": 0.076,
+      "queries": 0.0243,
+      "requests": 0.0553,
+      "row fold": 0.0249,
+      "stage1": 0.1309,
+      "stage2": 0.1206,
+      "weight queries": 0.0047,
+      "witness": 0.0706
+     }
+    },
+    {
+     "native_s": 0.7146756799993454,
+     "wall_s": 0.7152254659958999,
+     "verify_s": 0.007917296003142837,
+     "bytes": 392580,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0087,
+      "commit A": 0.065,
+      "commit A2": 0.1264,
+      "functional": 0.0493,
+      "gkr": 0.0905,
+      "gkr.leaves": 0.0277,
+      "inner commit": 0.0362,
+      "pass": 0.0772,
+      "queries": 0.0281,
+      "requests": 0.0561,
+      "row fold": 0.0253,
+      "stage1": 0.1319,
+      "stage2": 0.1218,
+      "weight queries": 0.0045,
+      "witness": 0.0682
+     }
+    },
+    {
+     "native_s": 0.7288487410041853,
+     "wall_s": 0.7292233819971443,
+     "verify_s": 0.008132560004014522,
+     "bytes": 393690,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0094,
+      "commit A": 0.0645,
+      "commit A2": 0.1379,
+      "functional": 0.053,
+      "gkr": 0.0914,
+      "gkr.leaves": 0.0268,
+      "inner commit": 0.0369,
+      "pass": 0.0719,
+      "queries": 0.0191,
+      "requests": 0.055,
+      "row fold": 0.0241,
+      "stage1": 0.1263,
+      "stage2": 0.116,
+      "weight queries": 0.0037,
+      "witness": 0.0832
+     }
+    },
+    {
+     "native_s": 0.7313427399931243,
+     "wall_s": 0.7317074509992381,
+     "verify_s": 0.008440593999694102,
+     "bytes": 393482,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0089,
+      "commit A": 0.0632,
+      "commit A2": 0.1417,
+      "functional": 0.0537,
+      "gkr": 0.0881,
+      "gkr.leaves": 0.0261,
+      "inner commit": 0.0365,
+      "pass": 0.0755,
+      "queries": 0.0242,
+      "requests": 0.0562,
+      "row fold": 0.0254,
+      "stage1": 0.1332,
+      "stage2": 0.1229,
+      "weight queries": 0.0037,
+      "witness": 0.0715
+     }
+    },
+    {
+     "native_s": 0.7424598729994614,
+     "wall_s": 0.7428085959982127,
+     "verify_s": 0.008497392002027482,
+     "bytes": 392830,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0087,
+      "commit A": 0.0648,
+      "commit A2": 0.1439,
+      "functional": 0.0533,
+      "gkr": 0.088,
+      "gkr.leaves": 0.0262,
+      "inner commit": 0.0373,
+      "pass": 0.0761,
+      "queries": 0.0289,
+      "requests": 0.0566,
+      "row fold": 0.0258,
+      "stage1": 0.1345,
+      "stage2": 0.1242,
+      "weight queries": 0.0058,
+      "witness": 0.0697
+     }
+    },
+    {
+     "native_s": 0.696480070000689,
+     "wall_s": 0.6968522399984067,
+     "verify_s": 0.006666026994935237,
+     "bytes": 393898,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0087,
+      "commit A": 0.0643,
+      "commit A2": 0.1307,
+      "functional": 0.0443,
+      "gkr": 0.0848,
+      "gkr.leaves": 0.0256,
+      "inner commit": 0.0357,
+      "pass": 0.0739,
+      "queries": 0.0213,
+      "requests": 0.0565,
+      "row fold": 0.0232,
+      "stage1": 0.1256,
+      "stage2": 0.1161,
+      "weight queries": 0.0024,
+      "witness": 0.074
+     }
+    }
+   ]
+  },
+  "512": {
+   "median_native_s": 0.9440857120025612,
+   "median_wall_s": 0.9444562460012094,
+   "median_bytes": 412023.0,
+   "runs": [
+    {
+     "native_s": 0.9914379789988743,
+     "wall_s": 0.9918751820005127,
+     "verify_s": 0.009578799996234011,
+     "bytes": 409028,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0184,
+      "commit A": 0.0947,
+      "commit A2": 0.1484,
+      "functional": 0.0642,
+      "gkr": 0.162,
+      "gkr.leaves": 0.0457,
+      "inner commit": 0.0471,
+      "pass": 0.0971,
+      "queries": 0.0291,
+      "requests": 0.1135,
+      "row fold": 0.0307,
+      "stage1": 0.1691,
+      "stage2": 0.1569,
+      "weight queries": 0.0047,
+      "witness": 0.0819
+     }
+    },
+    {
+     "native_s": 0.9515310559945647,
+     "wall_s": 0.951915783000004,
+     "verify_s": 0.007847273001971189,
+     "bytes": 412994,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0115,
+      "commit A": 0.0943,
+      "commit A2": 0.1364,
+      "functional": 0.0545,
+      "gkr": 0.1636,
+      "gkr.leaves": 0.0423,
+      "inner commit": 0.0441,
+      "pass": 0.076,
+      "queries": 0.0298,
+      "requests": 0.1173,
+      "row fold": 0.0267,
+      "stage1": 0.1478,
+      "stage2": 0.1362,
+      "weight queries": 0.0034,
+      "witness": 0.0978
+     }
+    },
+    {
+     "native_s": 0.9043756440005382,
+     "wall_s": 0.9047706900018966,
+     "verify_s": 0.009598527998605277,
+     "bytes": 411980,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0103,
+      "commit A": 0.0919,
+      "commit A2": 0.1245,
+      "functional": 0.0554,
+      "gkr": 0.1509,
+      "gkr.leaves": 0.04,
+      "inner commit": 0.0458,
+      "pass": 0.0733,
+      "queries": 0.033,
+      "requests": 0.1104,
+      "row fold": 0.0301,
+      "stage1": 0.1406,
+      "stage2": 0.1282,
+      "weight queries": 0.0045,
+      "witness": 0.0838
+     }
+    },
+    {
+     "native_s": 0.9431786280038068,
+     "wall_s": 0.9435467939983937,
+     "verify_s": 0.009687755999038927,
+     "bytes": 411546,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0114,
+      "commit A": 0.0935,
+      "commit A2": 0.1354,
+      "functional": 0.0618,
+      "gkr": 0.1606,
+      "gkr.leaves": 0.0422,
+      "inner commit": 0.0471,
+      "pass": 0.0767,
+      "queries": 0.024,
+      "requests": 0.1233,
+      "row fold": 0.0298,
+      "stage1": 0.1467,
+      "stage2": 0.134,
+      "weight queries": 0.0058,
+      "witness": 0.079
+     }
+    },
+    {
+     "native_s": 0.9240580490004504,
+     "wall_s": 0.9244427359953988,
+     "verify_s": 0.007656226996914484,
+     "bytes": 412066,
+     "accepted": true,
+     "times": {
+      "assemble": 0.011,
+      "commit A": 0.0937,
+      "commit A2": 0.1383,
+      "functional": 0.0547,
+      "gkr": 0.157,
+      "gkr.leaves": 0.0421,
+      "inner commit": 0.0446,
+      "pass": 0.076,
+      "queries": 0.0274,
+      "requests": 0.1137,
+      "row fold": 0.0292,
+      "stage1": 0.148,
+      "stage2": 0.135,
+      "weight queries": 0.0043,
+      "witness": 0.0779
+     }
+    },
+    {
+     "native_s": 0.9449927960013156,
+     "wall_s": 0.945365698004025,
+     "verify_s": 0.0096345290003228,
+     "bytes": 413878,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0131,
+      "commit A": 0.0947,
+      "commit A2": 0.1368,
+      "functional": 0.0637,
+      "gkr": 0.1589,
+      "gkr.leaves": 0.0423,
+      "inner commit": 0.046,
+      "pass": 0.075,
+      "queries": 0.0299,
+      "requests": 0.1148,
+      "row fold": 0.0304,
+      "stage1": 0.1418,
+      "stage2": 0.1297,
+      "weight queries": 0.0028,
+      "witness": 0.0881
+     }
+    }
+   ]
+  }
+ },
+ "B1": {
+  "128": {
+   "median_s": 0.04658522000318044,
+   "runs": [
+    0.058278051001252607,
+    0.04710026400425704,
+    0.04578655699879164,
+    0.05136931599554373,
+    0.046064765003393404,
+    0.047513644996797666,
+    0.046070176002103835
+   ],
+   "rows": 26,
+   "lc": 16
+  },
+  "64": {
+   "median_s": 0.012648951498704264,
+   "runs": [
+    0.015459372996701859,
+    0.013568301001214422,
+    0.013321821003046352,
+    0.012773378002748359,
+    0.012524524994660169,
+    0.012289393998798914,
+    0.012354443002550397
+   ],
+   "rows": 63,
+   "lc": 14
+  },
+  "256": {
+   "median_s": 0.04385891100173467,
+   "runs": [
+    0.049063429003581405,
+    0.044437759002903476,
+    0.04373682300501969,
+    0.04398099899844965,
+    0.04351684800349176,
+    0.043304984996211715,
+    0.04464531999838073
+   ],
+   "rows": 51,
+   "lc": 16
+  },
+  "512": {
+   "median_s": 0.11481459649439785,
+   "runs": [
+    0.11685479599691462,
+    0.11676377299590968,
+    0.11774213300668634,
+    0.11439389499719255,
+    0.11473363099503331,
+    0.11399360899667954,
+    0.11489556199376239
+   ],
+   "rows": 47,
+   "lc": 17
+  }
+ },
+ "columns_accepted": 100,
+ "columns_rejected": 0,
+ "peak_rss_gb_after_first_proof": 5.527641296386719,
+ "P2": {
+  "1": {
+   "median_native_s": 0.7166842369988444,
+   "bytes": 378370.0,
+   "runs": [
+    {
+     "native_s": 0.7166842369988444,
+     "wall_s": 0.7170556609999039,
+     "verify_s": 0.007919637006125413,
+     "bytes": 378660,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0083,
+      "commit A": 0.0664,
+      "commit A2": 0.1445,
+      "functional": 0.0492,
+      "gkr": 0.0864,
+      "gkr.leaves": 0.0261,
+      "inner commit": 0.0375,
+      "pass": 0.0756,
+      "queries": 0.0222,
+      "requests": 0.0476,
+      "row fold": 0.0249,
+      "stage1": 0.1258,
+      "stage2": 0.117,
+      "weight queries": 0.0039,
+      "witness": 0.0724
+     }
+    },
+    {
+     "native_s": 0.7108769219994429,
+     "wall_s": 0.711255374000757,
+     "verify_s": 0.007910776999779046,
+     "bytes": 378370,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0082,
+      "commit A": 0.0647,
+      "commit A2": 0.143,
+      "functional": 0.0464,
+      "gkr": 0.0825,
+      "gkr.leaves": 0.0241,
+      "inner commit": 0.0393,
+      "pass": 0.0755,
+      "queries": 0.0236,
+      "requests": 0.0486,
+      "row fold": 0.0264,
+      "stage1": 0.1246,
+      "stage2": 0.1157,
+      "weight queries": 0.0062,
+      "witness": 0.0726
+     }
+    },
+    {
+     "native_s": 0.7381683339990559,
+     "wall_s": 0.7385959140010527,
+     "verify_s": 0.007859471996198408,
+     "bytes": 378370,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0078,
+      "commit A": 0.0682,
+      "commit A2": 0.145,
+      "functional": 0.0507,
+      "gkr": 0.0883,
+      "gkr.leaves": 0.0267,
+      "inner commit": 0.0397,
+      "pass": 0.0813,
+      "queries": 0.0305,
+      "requests": 0.048,
+      "row fold": 0.0287,
+      "stage1": 0.1305,
+      "stage2": 0.1219,
+      "weight queries": 0.0052,
+      "witness": 0.0711
+     }
+    }
+   ]
+  },
+  "2": {
+   "median_native_s": 0.8866109189984854,
+   "bytes": 391512.0,
+   "runs": [
+    {
+     "native_s": 1.0370741020014975,
+     "wall_s": 1.0374506320004002,
+     "verify_s": 0.011033538001356646,
+     "bytes": 390836,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0176,
+      "commit A": 0.1164,
+      "commit A2": 0.1438,
+      "functional": 0.0616,
+      "gkr": 0.2717,
+      "gkr.leaves": 0.0995,
+      "inner commit": 0.0369,
+      "pass": 0.0786,
+      "queries": 0.0201,
+      "requests": 0.0513,
+      "row fold": 0.0292,
+      "stage1": 0.1724,
+      "stage2": 0.1563,
+      "weight queries": 0.0053,
+      "witness": 0.0832
+     }
+    },
+    {
+     "native_s": 0.8866109189984854,
+     "wall_s": 0.8869662929937476,
+     "verify_s": 0.008243021999078337,
+     "bytes": 391876,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0146,
+      "commit A": 0.1086,
+      "commit A2": 0.1392,
+      "functional": 0.0484,
+      "gkr": 0.1677,
+      "gkr.leaves": 0.0468,
+      "inner commit": 0.0356,
+      "pass": 0.0761,
+      "queries": 0.0226,
+      "requests": 0.0428,
+      "row fold": 0.0267,
+      "stage1": 0.1767,
+      "stage2": 0.1605,
+      "weight queries": 0.0038,
+      "witness": 0.0746
+     }
+    },
+    {
+     "native_s": 0.8761224539994146,
+     "wall_s": 0.8764770740017411,
+     "verify_s": 0.01024694500665646,
+     "bytes": 391512,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0137,
+      "commit A": 0.1096,
+      "commit A2": 0.1313,
+      "functional": 0.0598,
+      "gkr": 0.1706,
+      "gkr.leaves": 0.0481,
+      "inner commit": 0.037,
+      "pass": 0.0714,
+      "queries": 0.0223,
+      "requests": 0.0476,
+      "row fold": 0.026,
+      "stage1": 0.1611,
+      "stage2": 0.1462,
+      "weight queries": 0.0024,
+      "witness": 0.0701
+     }
+    }
+   ]
+  },
+  "4": {
+   "median_native_s": 1.2583005900014541,
+   "bytes": 415516.0,
+   "runs": [
+    {
+     "native_s": 1.4872570389998145,
+     "wall_s": 1.4877051840012427,
+     "verify_s": 0.018289938998350408,
+     "bytes": 416062,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0342,
+      "commit A": 0.1575,
+      "commit A2": 0.1381,
+      "functional": 0.1011,
+      "gkr": 0.5027,
+      "gkr.leaves": 0.1944,
+      "inner commit": 0.0375,
+      "pass": 0.075,
+      "queries": 0.0308,
+      "requests": 0.0489,
+      "row fold": 0.0433,
+      "stage1": 0.2484,
+      "stage2": 0.2175,
+      "weight queries": 0.0089,
+      "witness": 0.1071
+     }
+    },
+    {
+     "native_s": 1.2583005900014541,
+     "wall_s": 1.258726868996746,
+     "verify_s": 0.01381498600676423,
+     "bytes": 415516,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0289,
+      "commit A": 0.165,
+      "commit A2": 0.1318,
+      "functional": 0.0751,
+      "gkr": 0.3403,
+      "gkr.leaves": 0.0947,
+      "inner commit": 0.0357,
+      "pass": 0.071,
+      "queries": 0.0213,
+      "requests": 0.0477,
+      "row fold": 0.0384,
+      "stage1": 0.2462,
+      "stage2": 0.2161,
+      "weight queries": 0.0035,
+      "witness": 0.1001
+     }
+    },
+    {
+     "native_s": 1.2455797630027519,
+     "wall_s": 1.2460029970025062,
+     "verify_s": 0.011069567000959069,
+     "bytes": 412768,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0272,
+      "commit A": 0.1612,
+      "commit A2": 0.134,
+      "functional": 0.0743,
+      "gkr": 0.3303,
+      "gkr.leaves": 0.0996,
+      "inner commit": 0.0308,
+      "pass": 0.0763,
+      "queries": 0.0213,
+      "requests": 0.0493,
+      "row fold": 0.039,
+      "stage1": 0.2527,
+      "stage2": 0.2237,
+      "weight queries": 0.0046,
+      "witness": 0.0961
+     }
+    }
+   ]
+  },
+  "8": {
+   "median_native_s": 2.619993380001688,
+   "bytes": 459936.0,
+   "runs": [
+    {
+     "native_s": 2.619993380001688,
+     "wall_s": 2.6204986939992523,
+     "verify_s": 0.024822393999784254,
+     "bytes": 459936,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0641,
+      "commit A": 0.2829,
+      "commit A2": 0.1455,
+      "functional": 0.1361,
+      "gkr": 1.0786,
+      "gkr.leaves": 0.4048,
+      "inner commit": 0.0347,
+      "pass": 0.0773,
+      "queries": 0.0346,
+      "requests": 0.0495,
+      "row fold": 0.0686,
+      "stage1": 0.4959,
+      "stage2": 0.4378,
+      "weight queries": 0.0028,
+      "witness": 0.1916
+     }
+    },
+    {
+     "native_s": 2.6059447200022987,
+     "wall_s": 2.6598822250016383,
+     "verify_s": 0.022248607005167287,
+     "bytes": 459754,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0537,
+      "commit A": 0.2793,
+      "commit A2": 0.1365,
+      "functional": 0.1434,
+      "gkr": 1.1121,
+      "gkr.leaves": 0.4109,
+      "inner commit": 0.0365,
+      "pass": 0.105,
+      "queries": 0.0279,
+      "requests": 0.0459,
+      "row fold": 0.073,
+      "stage1": 0.462,
+      "stage2": 0.4009,
+      "weight queries": 0.0048,
+      "witness": 0.2011
+     }
+    },
+    {
+     "native_s": 2.785168328002328,
+     "wall_s": 2.786036231002072,
+     "verify_s": 0.022280060999037232,
+     "bytes": 460122,
+     "accepted": true,
+     "times": {
+      "assemble": 0.0548,
+      "commit A": 0.293,
+      "commit A2": 0.1443,
+      "functional": 0.1592,
+      "gkr": 1.1153,
+      "gkr.leaves": 0.4763,
+      "inner commit": 0.0412,
+      "pass": 0.1005,
+      "queries": 0.0294,
+      "requests": 0.0513,
+      "row fold": 0.0747,
+      "stage1": 0.5099,
+      "stage2": 0.4504,
+      "weight queries": 0.0056,
+      "witness": 0.2768
+     }
+    }
+   ]
+  }
+ },
+ "X5": {
+  "median_native_s": 3.122163954998541,
+  "per_request_s": 0.39027049437481764,
+  "runs": [
+   {
+    "native_s": 3.122163954998541,
+    "wall_s": 3.1240333449968603,
+    "verify_s": 0.027276528999209404,
+    "bytes": 890514,
+    "accepted": true,
+    "times": {
+     "assemble": 0.0545,
+     "commit A": 0.3144,
+     "commit A2": 0.1597,
+     "functional": 0.1597,
+     "gkr": 1.1103,
+     "gkr.leaves": 0.4671,
+     "inner commit": 0.1255,
+     "pass": 0.0972,
+     "queries": 0.0715,
+     "requests": 0.3166,
+     "row fold": 0.0862,
+     "stage1": 0.4876,
+     "stage2": 0.4191,
+     "weight queries": 0.0057,
+     "witness": 0.2012
+    }
+   },
+   {
+    "native_s": 3.308952275001502,
+    "wall_s": 3.3100379559982684,
+    "verify_s": 0.03175387399824103,
+    "bytes": 887838,
+    "accepted": true,
+    "times": {
+     "assemble": 0.0587,
+     "commit A": 0.2798,
+     "commit A2": 0.1873,
+     "functional": 0.188,
+     "gkr": 1.0882,
+     "gkr.leaves": 0.4047,
+     "inner commit": 0.1449,
+     "pass": 0.1015,
+     "queries": 0.0776,
+     "requests": 0.4013,
+     "row fold": 0.0982,
+     "stage1": 0.5313,
+     "stage2": 0.4635,
+     "weight queries": 0.0103,
+     "witness": 0.2143
+    }
+   },
+   {
+    "native_s": 3.0435385899982066,
+    "wall_s": 3.044277909997618,
+    "verify_s": 0.025664581000455655,
+    "bytes": 889234,
+    "accepted": true,
+    "times": {
+     "assemble": 0.056,
+     "commit A": 0.2554,
+     "commit A2": 0.1353,
+     "functional": 0.1306,
+     "gkr": 1.1518,
+     "gkr.leaves": 0.4412,
+     "inner commit": 0.116,
+     "pass": 0.107,
+     "queries": 0.0623,
+     "requests": 0.3265,
+     "row fold": 0.0757,
+     "stage1": 0.49,
+     "stage2": 0.4295,
+     "weight queries": 0.006,
+     "witness": 0.2103
+    }
+   }
+  ]
+ },
+ "chain": {
+  "median_native_s": 39.21719429299992,
+  "median_bytes": 312286.0,
+  "runs": [
+   {
+    "native_s": 39.21719429299992,
+    "wall_s": 39.21758723400126,
+    "verify_s": 0.008117514000332449,
+    "bytes": 312858,
+    "accepted": true,
+    "times": {
+     "assemble": 0.0082,
+     "commit A": 0.2466,
+     "commit A2": 0.5817,
+     "functional": 0.0458,
+     "gkr": 0.0813,
+     "gkr.leaves": 0.0239,
+     "inner commit": 0.0378,
+     "pass": 0.0761,
+     "queries": 27.38,
+     "requests": 0.0459,
+     "row fold": 0.0231,
+     "stage1": 0.1228,
+     "stage2": 0.1162,
+     "weight queries": 10.5491,
+     "witness": 0.0663
+    }
+   },
+   {
+    "native_s": 24.471592870999302,
+    "wall_s": 24.471985151998524,
+    "verify_s": 0.007105452998075634,
+    "bytes": 311722,
+    "accepted": true,
+    "times": {
+     "assemble": 0.0079,
+     "commit A": 0.259,
+     "commit A2": 0.5655,
+     "functional": 0.0358,
+     "gkr": 0.0816,
+     "gkr.leaves": 0.0253,
+     "inner commit": 0.0341,
+     "pass": 0.0889,
+     "queries": 22.621,
+     "requests": 0.0465,
+     "row fold": 0.0212,
+     "stage1": 0.1359,
+     "stage2": 0.1277,
+     "weight queries": 0.5629,
+     "witness": 0.0757
+    }
+   },
+   {
+    "native_s": 71.7686944330053,
+    "wall_s": 71.76908252199792,
+    "verify_s": 0.005707880998670589,
+    "bytes": 312286,
+    "accepted": true,
+    "times": {
+     "assemble": 0.0069,
+     "commit A": 0.2551,
+     "commit A2": 0.5796,
+     "functional": 0.0448,
+     "gkr": 0.0852,
+     "gkr.leaves": 0.025,
+     "inner commit": 0.0387,
+     "pass": 0.0752,
+     "queries": 70.4751,
+     "requests": 0.0373,
+     "row fold": 0.027,
+     "stage1": 0.1212,
+     "stage2": 0.1143,
+     "weight queries": 0.0084,
+     "witness": 0.0639
+    }
+   }
+  ]
+ },
+ "_meta": {
+  "utc": "2026-12-23 00:14:05",
+  "commit": "ac38b2f",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "threads": 2
+ }
+}

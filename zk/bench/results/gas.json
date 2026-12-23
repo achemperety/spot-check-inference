@@ -1,0 +1,133 @@
+{
+ "cases": [
+  {
+   "case": "tiny0",
+   "tx gas": 11141727,
+   "adapter gas": 7835937,
+   "proof bytes": 194230,
+   "native proof bytes": 193482,
+   "column": [
+    0,
+    5,
+    801,
+    869,
+    0
+   ],
+   "n": 63
+  },
+  {
+   "case": "tiny1",
+   "tx gas": 11171013,
+   "adapter gas": 7851562,
+   "proof bytes": 195056,
+   "native proof bytes": 194308,
+   "column": [
+    0,
+    37,
+    477,
+    357,
+    1
+   ],
+   "n": 63
+  },
+  {
+   "case": "tiny2",
+   "tx gas": 11159210,
+   "adapter gas": 7843750,
+   "proof bytes": 194520,
+   "native proof bytes": 193772,
+   "column": [
+    0,
+    62,
+    95,
+    412,
+    1
+   ],
+   "n": 63
+  },
+  {
+   "case": "tiny3",
+   "tx gas": 11159421,
+   "adapter gas": 7851562,
+   "proof bytes": 194462,
+   "native proof bytes": 193714,
+   "column": [
+    0,
+    31,
+    568,
+    607,
+    1
+   ],
+   "n": 63
+  },
+  {
+   "case": "real0",
+   "tx gas": 16160046,
+   "adapter gas": 10804687,
+   "proof bytes": 314090,
+   "native proof bytes": 312910,
+   "column": [
+    0,
+    5,
+    7389,
+    1244,
+    0
+   ],
+   "n": 127
+  },
+  {
+   "case": "real1",
+   "tx gas": 16161122,
+   "adapter gas": 10820312,
+   "proof bytes": 313262,
+   "native proof bytes": 312082,
+   "column": [
+    0,
+    101,
+    29888,
+    5442,
+    1
+   ],
+   "n": 127
+  },
+  {
+   "case": "real2",
+   "tx gas": 16193269,
+   "adapter gas": 10828125,
+   "proof bytes": 314480,
+   "native proof bytes": 313300,
+   "column": [
+    0,
+    126,
+    29871,
+    2296,
+    1
+   ],
+   "n": 127
+  },
+  {
+   "case": "real3",
+   "tx gas": 16144332,
+   "adapter gas": 10820312,
+   "proof bytes": 312192,
+   "native proof bytes": 311012,
+   "column": [
+    0,
+    95,
+    964,
+    1781,
+    1
+   ],
+   "n": 127
+  }
+ ],
+ "tests_passed": true,
+ "cap": 16777216,
+ "fork": "osaka (anvil --hardfork osaka --enable-tx-gas-limit)",
+ "_meta": {
+  "utc": "2026-12-22 23:19:19",
+  "commit": "5fbbfbd",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "threads": 2
+ }
+}

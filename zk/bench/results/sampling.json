@@ -1,0 +1,236 @@
+{
+ "F_s": 0.401462313458646,
+ "M_s": 0.2757250870439433,
+ "serving_s": 2.381599483996979,
+ "attacks": {
+  "A1 another model (layers shifted by one)": {
+   "columns": 126,
+   "inconsistent": [
+    126,
+    126,
+    126,
+    126
+   ],
+   "p1": 1.0,
+   "k": {
+    "0.5": 1,
+    "0.9": 1,
+    "0.99": 1
+   },
+   "requests_until_99_at_k1": 1,
+   "cost99_over_serving": 0.2843414289652442,
+   "cost99_over_all": 0.019051934486151233
+  },
+  "A2 4-bit weights": {
+   "columns": 126,
+   "inconsistent": [
+    126,
+    126,
+    126,
+    126
+   ],
+   "p1": 1.0,
+   "k": {
+    "0.5": 1,
+    "0.9": 1,
+    "0.99": 1
+   },
+   "requests_until_99_at_k1": 1,
+   "cost99_over_serving": 0.2843414289652442,
+   "cost99_over_all": 0.019051934486151233
+  },
+  "A3 one layer 4-bit": {
+   "columns": 126,
+   "inconsistent": [
+    126,
+    126,
+    126,
+    126
+   ],
+   "p1": 1.0,
+   "k": {
+    "0.5": 1,
+    "0.9": 1,
+    "0.99": 1
+   },
+   "requests_until_99_at_k1": 1,
+   "cost99_over_serving": 0.2843414289652442,
+   "cost99_over_all": 0.019051934486151233
+  },
+  "A3q Q, K, V of one layer 4-bit": {
+   "columns": 126,
+   "inconsistent": [
+    126,
+    126,
+    126,
+    126
+   ],
+   "p1": 1.0,
+   "k": {
+    "0.5": 1,
+    "0.9": 1,
+    "0.99": 1
+   },
+   "requests_until_99_at_k1": 1,
+   "cost99_over_serving": 0.2843414289652442,
+   "cost99_over_all": 0.019051934486151233
+  },
+  "A4 one generated token changed": {
+   "columns": 126,
+   "inconsistent": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "p1": 0.007936507936507908,
+   "k": {
+    "0.5": 63,
+    "0.9": 114,
+    "0.99": 125
+   },
+   "requests_until_99_at_k1": 578,
+   "cost99_over_serving": 14.808770636874616,
+   "cost99_over_all": 0.9922427731368736
+  },
+  "A4c one attention output altered": {
+   "columns": 126,
+   "inconsistent": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "p1": 0.007936507936507908,
+   "k": {
+    "0.5": 63,
+    "0.9": 114,
+    "0.99": 125
+   },
+   "requests_until_99_at_k1": 578,
+   "cost99_over_serving": 14.808770636874616,
+   "cost99_over_all": 0.9922427731368736
+  },
+  "A5 4-bit draft, honest pass": {
+   "columns": 126,
+   "inconsistent": [
+    6,
+    6,
+    9,
+    14,
+    14,
+    7,
+    22,
+    17,
+    4,
+    6,
+    11,
+    8,
+    10,
+    14,
+    8,
+    3
+   ],
+   "p1": 0.07886904761904764,
+   "k": {
+    "0.5": 9,
+    "0.9": 33,
+    "0.99": 69
+   },
+   "requests_until_99_at_k1": 57,
+   "cost99_over_serving": 8.325478639956966,
+   "cost99_over_all": 0.5578380688017843
+  },
+  "A5f float draft, honest pass": {
+   "columns": 158,
+   "inconsistent": [
+    1,
+    4,
+    4,
+    3,
+    5,
+    3,
+    4,
+    2,
+    1,
+    3,
+    1,
+    2,
+    2,
+    0,
+    2,
+    1
+   ],
+   "p1": 0.01503164556962025,
+   "k": {
+    "0.5": 45,
+    "0.9": 138,
+    "0.99": null
+   },
+   "requests_until_99_at_k1": 305,
+   "cost99_over_serving": null,
+   "cost99_over_all": null
+  }
+ },
+ "shares": {
+  "126/126": {
+   "k": 1,
+   "cost_over_serving": 0.2843414289652442,
+   "cost_over_all": 0.019051934486151233
+  },
+  "63/126": {
+   "k": 7,
+   "cost_over_serving": 0.9789798572064213,
+   "cost_over_all": 0.0655952956649108
+  },
+  "25/126": {
+   "k": 20,
+   "cost_over_serving": 2.4840297850623045,
+   "cost_over_all": 0.16643924488555653
+  },
+  "13/126": {
+   "k": 36,
+   "cost_over_serving": 4.336398927038776,
+   "cost_over_all": 0.29055487469558205
+  },
+  "6/126": {
+   "k": 67,
+   "cost_over_serving": 8.093932497209906,
+   "cost_over_all": 0.5423236150755312
+  },
+  "3/126": {
+   "k": 99,
+   "cost_over_serving": 11.798670781162851,
+   "cost_over_all": 0.7905548746955822
+  },
+  "1/126": {
+   "k": 125,
+   "cost_over_serving": 14.808770636874616,
+   "cost_over_all": 0.9922427731368736
+  }
+ }
+}

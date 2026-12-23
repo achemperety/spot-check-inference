@@ -1,0 +1,33 @@
+{
+ "seconds": 128.44938325881958,
+ "parts": {
+  "encode": 39.04396529200312,
+  "hash and write": 87.22800550801185,
+  "tree": 2.099153924995335
+ },
+ "bytes_on_disk": 36783652864,
+ "root": "86674791a74f72bd9336eff0ecaaacefe566f63e4613f72a91fd000000000000",
+ "registration": [
+  {
+   "use": 0,
+   "bytes": 5028234,
+   "prove_s": 6.486823797225952,
+   "check_s": 0.04075121879577637,
+   "accepted": true
+  },
+  {
+   "use": 1,
+   "bytes": 5029252,
+   "prove_s": 7.087085962295532,
+   "check_s": 0.05091571807861328,
+   "accepted": true
+  }
+ ],
+ "peak_rss_gb": 10.922660827636719,
+ "_meta": {
+  "utc": "2026-12-22 23:03:40",
+  "commit": "e3cf1e4",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "threads": 2
+ }
+}

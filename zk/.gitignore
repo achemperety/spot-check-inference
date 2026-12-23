@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.o
+*.so
+data/*
+!data/tiny/
+data/tiny/*
+!data/tiny/tiny.imodel
+!data/tiny/tiny_w4.imodel
+contracts/out/
+contracts/cache/
+.pytest_cache/
+kaggle.json
+access_token
+bench/hash_in_circuit

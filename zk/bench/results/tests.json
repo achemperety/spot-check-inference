@@ -1,0 +1,289 @@
+{
+ "c3": {
+  "kinds": 104,
+  "cases": 104,
+  "accepted": 0,
+  "names": [
+   "test_other_statement[token]",
+   "test_other_statement[next token]",
+   "test_other_statement[position+1]",
+   "test_other_statement[position-1]",
+   "test_other_statement[positions n]",
+   "test_other_statement[random row]",
+   "test_other_statement[not generated]",
+   "test_other_statement[request root]",
+   "test_other_statement[weight root]",
+   "test_other_statement[two columns]",
+   "test_other_public_parameters",
+   "test_proof_of_another_request",
+   "test_flipped_bits",
+   "test_malformed[empty]",
+   "test_malformed[truncated]",
+   "test_malformed[extended]",
+   "test_malformed[zeros]",
+   "test_malformed[not canonical]",
+   "test_malformed[swapped halves]",
+   "test_witness_cell[XS]",
+   "test_witness_cell[XT]",
+   "test_witness_cell[HH]",
+   "test_witness_cell[HLO]",
+   "test_witness_cell[PY]",
+   "test_witness_cell[Py]",
+   "test_witness_cell[PLO]",
+   "test_witness_cell[SIL]",
+   "test_witness_cell[RP]",
+   "test_witness_cell[RQ]",
+   "test_witness_cell[OO]",
+   "test_witness_cell[ORM]",
+   "test_witness_cell[PQ]",
+   "test_witness_cell[PRM]",
+   "test_witness_cell[XSP]",
+   "test_witness_cell[JJ]",
+   "test_witness_cell[FI]",
+   "test_witness_cell[EX]",
+   "test_witness_cell[PP]",
+   "test_witness_cell[QH]",
+   "test_witness_cell[QK]",
+   "test_witness_cell[DLO]",
+   "test_witness_cell[DHI]",
+   "test_witness_cell[E1A]",
+   "test_witness_cell[E2A]",
+   "test_witness_cell[E1B]",
+   "test_witness_cell[E2B]",
+   "test_witness_cell[E1O]",
+   "test_witness_cell[E2O]",
+   "test_witness_cell[E1P]",
+   "test_witness_cell[E2P]",
+   "test_witness_cell[MX]",
+   "test_witness_cell[TOT]",
+   "test_witness_cell[SH]",
+   "test_witness_cell[PWSH]",
+   "test_witness_cell[S]",
+   "test_witness_cell[PWS]",
+   "test_witness_cell[EH]",
+   "test_witness_cell[MANT]",
+   "test_witness_cell[JX]",
+   "test_witness_cell[SLO]",
+   "test_witness_cell[SHI]",
+   "test_witness_cell[SUM]",
+   "test_witness_cell[SGA]",
+   "test_witness_cell[SXA]",
+   "test_witness_cell[THA]",
+   "test_witness_cell[HIA]",
+   "test_witness_cell[SGB]",
+   "test_witness_cell[SXB]",
+   "test_witness_cell[THB]",
+   "test_witness_cell[HIB]",
+   "test_witness_cell[DLH]",
+   "test_witness_cell[DHH]",
+   "test_witness_cell[SP]",
+   "test_witness_cell[PWSP]",
+   "test_witness_cell[ES]",
+   "test_witness_cell[SGO]",
+   "test_witness_cell[THO]",
+   "test_witness_cell[SOUT]",
+   "test_witness_cell[SREM]",
+   "test_witness_cell[HIO]",
+   "test_witness_cell[LU]",
+   "test_witness_cell[XSH]",
+   "test_random_cells",
+   "test_cheating_prover[multiplicity-args0]",
+   "test_cheating_prover[model vector copy-args1]",
+   "test_cheating_prover[product of pads-args2]",
+   "test_cheating_prover[folded weight tile-args3]",
+   "test_cheating_prover[committed folded weights-args4]",
+   "test_cheating_prover[request rows other than committed-args5]",
+   "test_cheating_prover[vector of the inner levels-args6]",
+   "test_wrong_messages",
+   "test_word_that_is_no_codeword[witness]",
+   "test_word_that_is_no_codeword[folded weights]",
+   "test_statement_moves_away_from_the_witness",
+   "test_committed_row_is_wrong",
+   "test_other_weights",
+   "test_wrong_token",
+   "test_residual_steps_use_their_own_table",
+   "test_parameters_outside_the_unique_range[truncated residual too wide]",
+   "test_parameters_outside_the_unique_range[truncated residual empty]",
+   "test_softmax_numerators_moved_by_half[one set, layer 0]",
+   "test_softmax_numerators_moved_by_half[random sets, both layers]",
+   "test_rescaled_residual_with_another_remainder",
+   "test_normalisation_below_kN_plus_one"
+  ]
+ },
+ "c4": {
+  "masks": "holds",
+  "uniform": "holds",
+  "all": [
+   [
+    "test_row_sumcheck_is_hidden[tiny]",
+    "passed"
+   ],
+   [
+    "test_row_sumcheck_is_hidden[real]",
+    "passed"
+   ],
+   [
+    "test_row_sumcheck_is_hidden[real, 8 columns]",
+    "passed"
+   ],
+   [
+    "test_random_cells_suffice[tiny]",
+    "passed"
+   ],
+   [
+    "test_random_cells_suffice[mid]",
+    "passed"
+   ],
+   [
+    "test_random_cells_suffice[real]",
+    "passed"
+   ],
+   [
+    "test_random_cells_suffice[tiny-chain]",
+    "passed"
+   ],
+   [
+    "test_random_cells_suffice[mid-chain]",
+    "passed"
+   ],
+   [
+    "test_random_cells_suffice[real-chain]",
+    "passed"
+   ],
+   [
+    "test_every_message_has_its_own_mask",
+    "passed"
+   ],
+   [
+    "test_values_are_uniform",
+    "passed"
+   ]
+  ]
+ },
+ "c5": {
+  "tried": 215,
+  "agree": 215,
+  "chain_tests": [
+   [
+    "test_contracts_fit",
+    "passed"
+   ],
+   [
+    "test_honest_proof[tiny0]",
+    "passed"
+   ],
+   [
+    "test_honest_proof[tiny1]",
+    "passed"
+   ],
+   [
+    "test_honest_proof[tiny2]",
+    "passed"
+   ],
+   [
+    "test_honest_proof[tiny3]",
+    "passed"
+   ],
+   [
+    "test_honest_proof[real0]",
+    "passed"
+   ],
+   [
+    "test_honest_proof[real1]",
+    "passed"
+   ],
+   [
+    "test_honest_proof[real2]",
+    "passed"
+   ],
+   [
+    "test_honest_proof[real3]",
+    "passed"
+   ],
+   [
+    "test_same_verdict_on_tampered_proofs[tiny1]",
+    "passed"
+   ],
+   [
+    "test_same_verdict_on_tampered_proofs[real1]",
+    "passed"
+   ],
+   [
+    "test_same_verdict_on_changed_statements[tiny1]",
+    "passed"
+   ],
+   [
+    "test_same_verdict_on_changed_statements[real1]",
+    "passed"
+   ],
+   [
+    "test_arguments_of_the_adapter",
+    "passed"
+   ],
+   [
+    "test_dispute_in_one_transaction[tiny0]",
+    "passed"
+   ],
+   [
+    "test_dispute_in_one_transaction[tiny1]",
+    "passed"
+   ],
+   [
+    "test_dispute_in_one_transaction[tiny2]",
+    "passed"
+   ],
+   [
+    "test_dispute_in_one_transaction[tiny3]",
+    "passed"
+   ],
+   [
+    "test_dispute_in_one_transaction[real0]",
+    "passed"
+   ],
+   [
+    "test_dispute_in_one_transaction[real1]",
+    "passed"
+   ],
+   [
+    "test_dispute_in_one_transaction[real2]",
+    "passed"
+   ],
+   [
+    "test_dispute_in_one_transaction[real3]",
+    "passed"
+   ],
+   [
+    "test_limits_are_enforced",
+    "passed"
+   ]
+  ]
+ },
+ "totals": {
+  "test_proofs.py": {
+   "passed": 21,
+   "failed": 0,
+   "skipped": 0
+  },
+  "test_attacks.py": {
+   "passed": 104,
+   "failed": 0,
+   "skipped": 0
+  },
+  "test_zk.py": {
+   "passed": 11,
+   "failed": 0,
+   "skipped": 0
+  },
+  "test_chain.py": {
+   "passed": 23,
+   "failed": 0,
+   "skipped": 0
+  }
+ },
+ "_meta": {
+  "utc": "2026-12-23 00:16:18",
+  "commit": "ac38b2f",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "threads": 2
+ }
+}

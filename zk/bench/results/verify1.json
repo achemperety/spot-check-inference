@@ -1,0 +1,143 @@
+{
+ "chain_T128_0": {
+  "median_s": 0.007003186998190358,
+  "accepted": true,
+  "bytes": 312858
+ },
+ "chain_T128_1": {
+  "median_s": 0.007020890996500384,
+  "accepted": true,
+  "bytes": 311722
+ },
+ "chain_T128_2": {
+  "median_s": 0.006929834002221469,
+  "accepted": true,
+  "bytes": 312286
+ },
+ "client_T128_0": {
+  "median_s": 0.007633893997990526,
+  "accepted": true,
+  "bytes": 379436
+ },
+ "client_T128_1": {
+  "median_s": 0.007684163996600546,
+  "accepted": true,
+  "bytes": 378734
+ },
+ "client_T128_2": {
+  "median_s": 0.007636351998371538,
+  "accepted": true,
+  "bytes": 378448
+ },
+ "client_T128_3": {
+  "median_s": 0.007667581994610373,
+  "accepted": true,
+  "bytes": 379176
+ },
+ "client_T128_4": {
+  "median_s": 0.007631536005646922,
+  "accepted": true,
+  "bytes": 379436
+ },
+ "client_T128_5": {
+  "median_s": 0.007656476998818107,
+  "accepted": true,
+  "bytes": 378864
+ },
+ "client_T256_0": {
+  "median_s": 0.00824465999903623,
+  "accepted": true,
+  "bytes": 391064
+ },
+ "client_T256_1": {
+  "median_s": 0.008188052001059987,
+  "accepted": true,
+  "bytes": 392580
+ },
+ "client_T256_2": {
+  "median_s": 0.006537240005854983,
+  "accepted": true,
+  "bytes": 393690
+ },
+ "client_T256_3": {
+  "median_s": 0.006551241996930912,
+  "accepted": true,
+  "bytes": 393482
+ },
+ "client_T256_4": {
+  "median_s": 0.00652532799722394,
+  "accepted": true,
+  "bytes": 392830
+ },
+ "client_T256_5": {
+  "median_s": 0.006525881995912641,
+  "accepted": true,
+  "bytes": 393898
+ },
+ "client_T512_0": {
+  "median_s": 0.007453359998180531,
+  "accepted": true,
+  "bytes": 409028
+ },
+ "client_T512_1": {
+  "median_s": 0.007417260996589903,
+  "accepted": true,
+  "bytes": 412994
+ },
+ "client_T512_2": {
+  "median_s": 0.0075228780042380095,
+  "accepted": true,
+  "bytes": 411980
+ },
+ "client_T512_3": {
+  "median_s": 0.007492584998544771,
+  "accepted": true,
+  "bytes": 411546
+ },
+ "client_T512_4": {
+  "median_s": 0.009365397003421094,
+  "accepted": true,
+  "bytes": 412066
+ },
+ "client_T512_5": {
+  "median_s": 0.009377003996632993,
+  "accepted": true,
+  "bytes": 413878
+ },
+ "client_T64_0": {
+  "median_s": 0.007354622001003008,
+  "accepted": true,
+  "bytes": 379780
+ },
+ "client_T64_1": {
+  "median_s": 0.0074221469985786825,
+  "accepted": true,
+  "bytes": 380352
+ },
+ "client_T64_2": {
+  "median_s": 0.007448049997037742,
+  "accepted": true,
+  "bytes": 380910
+ },
+ "client_T64_3": {
+  "median_s": 0.007419519999530166,
+  "accepted": true,
+  "bytes": 381104
+ },
+ "client_T64_4": {
+  "median_s": 0.007445488998200744,
+  "accepted": true,
+  "bytes": 380170
+ },
+ "client_T64_5": {
+  "median_s": 0.00746339400211582,
+  "accepted": true,
+  "bytes": 381188
+ },
+ "_meta": {
+  "utc": "2026-12-23 00:14:07",
+  "commit": "ac38b2f",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "threads": 1
+ }
+}

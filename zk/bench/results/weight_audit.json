@@ -1,0 +1,48 @@
+{
+ "wq": {
+  "max_row_l1": 359146,
+  "worst_acc_log2": 27.454210921986018
+ },
+ "wk": {
+  "max_row_l1": 423854,
+  "worst_acc_log2": 27.693207876609666
+ },
+ "wv": {
+  "max_row_l1": 299400,
+  "worst_acc_log2": 27.19171469583314
+ },
+ "wg": {
+  "max_row_l1": 339945,
+  "worst_acc_log2": 27.37494182478269
+ },
+ "wu": {
+  "max_row_l1": 313378,
+  "worst_acc_log2": 27.257544376630946
+ },
+ "wo": {
+  "max_row_l1": 258830,
+  "worst_acc_log2": 26.981645318748956
+ },
+ "wd": {
+  "max_row_l1": 255409,
+  "worst_acc_log2": 26.962449837482925
+ },
+ "lm": {
+  "max_row_l1_scaled": 527356,
+  "worst_logit_log2": 28.008417679257228
+ },
+ "limits_log2": {
+  "half_p": 29.98868468744926,
+  "quarter_p": 28.98868468744926
+ },
+ "verdict": {
+  "accumulators_below_half_p_for_every_input": true,
+  "logits_below_quarter_p_for_every_input": true
+ },
+ "_meta": {
+  "utc": "2026-12-22 21:47:00",
+  "commit": "429012c",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "threads": 2
+ }
+}

@@ -1,0 +1,1375 @@
+{
+ "gen": 32,
+ "layer": 11,
+ "at": 16,
+ "attacks": {
+  "A1 another model (layers shifted by one)": [
+   {
+    "prompt": 0,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 1,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 2,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 3,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   }
+  ],
+  "A2 4-bit weights": [
+   {
+    "prompt": 0,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 1,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 2,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 3,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   }
+  ],
+  "A3 one layer 4-bit": [
+   {
+    "prompt": 0,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 1,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 2,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 3,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   }
+  ],
+  "A3q Q, K, V of one layer 4-bit": [
+   {
+    "prompt": 0,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 1,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 2,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 3,
+    "plen": 96,
+    "columns": 126,
+    "caught": 126,
+    "outside": 0,
+    "caught_at": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "changed_tokens": null
+   }
+  ],
+  "A4 one generated token changed": [
+   {
+    "prompt": 0,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 1,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 2,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 3,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 4,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 5,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 6,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 7,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 8,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 9,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 10,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 11,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 12,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 13,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 14,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 15,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   }
+  ],
+  "A4c one attention output altered": [
+   {
+    "prompt": 0,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 1,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 2,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 3,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 4,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 5,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 6,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 7,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 8,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 9,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 10,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 11,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 12,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 13,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 14,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   },
+   {
+    "prompt": 15,
+    "plen": 96,
+    "columns": 126,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     111
+    ],
+    "changed_tokens": null
+   }
+  ],
+  "A5 4-bit draft, honest pass": [
+   {
+    "prompt": 0,
+    "plen": 96,
+    "columns": 126,
+    "caught": 6,
+    "outside": 0,
+    "caught_at": [
+     95,
+     106,
+     116,
+     117,
+     119,
+     120
+    ],
+    "changed_tokens": 31
+   },
+   {
+    "prompt": 1,
+    "plen": 96,
+    "columns": 126,
+    "caught": 6,
+    "outside": 0,
+    "caught_at": [
+     97,
+     98,
+     100,
+     102,
+     105,
+     113
+    ],
+    "changed_tokens": 28
+   },
+   {
+    "prompt": 2,
+    "plen": 96,
+    "columns": 126,
+    "caught": 9,
+    "outside": 0,
+    "caught_at": [
+     95,
+     97,
+     98,
+     99,
+     100,
+     102,
+     105,
+     107,
+     108
+    ],
+    "changed_tokens": 32
+   },
+   {
+    "prompt": 3,
+    "plen": 96,
+    "columns": 126,
+    "caught": 14,
+    "outside": 0,
+    "caught_at": [
+     95,
+     96,
+     99,
+     100,
+     101,
+     102,
+     103,
+     104,
+     105,
+     108,
+     109,
+     111,
+     113,
+     125
+    ],
+    "changed_tokens": 32
+   },
+   {
+    "prompt": 4,
+    "plen": 96,
+    "columns": 126,
+    "caught": 14,
+    "outside": 0,
+    "caught_at": [
+     95,
+     97,
+     98,
+     99,
+     100,
+     101,
+     102,
+     103,
+     104,
+     105,
+     109,
+     115,
+     118,
+     123
+    ],
+    "changed_tokens": 32
+   },
+   {
+    "prompt": 5,
+    "plen": 96,
+    "columns": 126,
+    "caught": 7,
+    "outside": 0,
+    "caught_at": [
+     98,
+     104,
+     105,
+     109,
+     114,
+     118,
+     120
+    ],
+    "changed_tokens": 28
+   },
+   {
+    "prompt": 6,
+    "plen": 96,
+    "columns": 126,
+    "caught": 22,
+    "outside": 0,
+    "caught_at": [
+     95,
+     96,
+     97,
+     98,
+     100,
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     110,
+     111,
+     112,
+     113,
+     114,
+     115,
+     116,
+     118
+    ],
+    "changed_tokens": 29
+   },
+   {
+    "prompt": 7,
+    "plen": 96,
+    "columns": 126,
+    "caught": 17,
+    "outside": 0,
+    "caught_at": [
+     96,
+     97,
+     98,
+     99,
+     102,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     111,
+     114,
+     115,
+     117,
+     124,
+     126
+    ],
+    "changed_tokens": 31
+   },
+   {
+    "prompt": 8,
+    "plen": 96,
+    "columns": 126,
+    "caught": 4,
+    "outside": 0,
+    "caught_at": [
+     95,
+     96,
+     106,
+     117
+    ],
+    "changed_tokens": 32
+   },
+   {
+    "prompt": 9,
+    "plen": 96,
+    "columns": 126,
+    "caught": 6,
+    "outside": 0,
+    "caught_at": [
+     98,
+     107,
+     108,
+     115,
+     116,
+     125
+    ],
+    "changed_tokens": 29
+   },
+   {
+    "prompt": 10,
+    "plen": 96,
+    "columns": 126,
+    "caught": 11,
+    "outside": 0,
+    "caught_at": [
+     95,
+     96,
+     97,
+     100,
+     101,
+     102,
+     103,
+     104,
+     105,
+     108,
+     109
+    ],
+    "changed_tokens": 32
+   },
+   {
+    "prompt": 11,
+    "plen": 96,
+    "columns": 126,
+    "caught": 8,
+    "outside": 0,
+    "caught_at": [
+     95,
+     97,
+     99,
+     100,
+     101,
+     108,
+     116,
+     117
+    ],
+    "changed_tokens": 31
+   },
+   {
+    "prompt": 12,
+    "plen": 96,
+    "columns": 126,
+    "caught": 10,
+    "outside": 0,
+    "caught_at": [
+     95,
+     97,
+     98,
+     99,
+     100,
+     101,
+     102,
+     104,
+     106,
+     108
+    ],
+    "changed_tokens": 31
+   },
+   {
+    "prompt": 13,
+    "plen": 96,
+    "columns": 126,
+    "caught": 14,
+    "outside": 0,
+    "caught_at": [
+     95,
+     96,
+     97,
+     98,
+     99,
+     100,
+     101,
+     103,
+     104,
+     109,
+     110,
+     112,
+     113,
+     121
+    ],
+    "changed_tokens": 32
+   },
+   {
+    "prompt": 14,
+    "plen": 96,
+    "columns": 126,
+    "caught": 8,
+    "outside": 0,
+    "caught_at": [
+     96,
+     97,
+     98,
+     99,
+     101,
+     104,
+     109,
+     115
+    ],
+    "changed_tokens": 31
+   },
+   {
+    "prompt": 15,
+    "plen": 96,
+    "columns": 126,
+    "caught": 3,
+    "outside": 0,
+    "caught_at": [
+     102,
+     113,
+     122
+    ],
+    "changed_tokens": 25
+   }
+  ],
+  "A5f float draft, honest pass": [
+   {
+    "prompt": 0,
+    "plen": 128,
+    "columns": 158,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     139
+    ],
+    "changed_tokens": 20
+   },
+   {
+    "prompt": 1,
+    "plen": 128,
+    "columns": 158,
+    "caught": 4,
+    "outside": 0,
+    "caught_at": [
+     132,
+     138,
+     144,
+     156
+    ],
+    "changed_tokens": 27
+   },
+   {
+    "prompt": 2,
+    "plen": 128,
+    "columns": 158,
+    "caught": 4,
+    "outside": 0,
+    "caught_at": [
+     127,
+     129,
+     130,
+     146
+    ],
+    "changed_tokens": 32
+   },
+   {
+    "prompt": 3,
+    "plen": 128,
+    "columns": 158,
+    "caught": 3,
+    "outside": 0,
+    "caught_at": [
+     127,
+     141,
+     147
+    ],
+    "changed_tokens": 21
+   },
+   {
+    "prompt": 4,
+    "plen": 128,
+    "columns": 158,
+    "caught": 5,
+    "outside": 0,
+    "caught_at": [
+     141,
+     148,
+     151,
+     155,
+     157
+    ],
+    "changed_tokens": 18
+   },
+   {
+    "prompt": 5,
+    "plen": 128,
+    "columns": 158,
+    "caught": 3,
+    "outside": 0,
+    "caught_at": [
+     130,
+     134,
+     150
+    ],
+    "changed_tokens": 27
+   },
+   {
+    "prompt": 6,
+    "plen": 128,
+    "columns": 158,
+    "caught": 4,
+    "outside": 0,
+    "caught_at": [
+     130,
+     143,
+     144,
+     156
+    ],
+    "changed_tokens": 19
+   },
+   {
+    "prompt": 7,
+    "plen": 128,
+    "columns": 158,
+    "caught": 2,
+    "outside": 0,
+    "caught_at": [
+     147,
+     156
+    ],
+    "changed_tokens": 8
+   },
+   {
+    "prompt": 8,
+    "plen": 128,
+    "columns": 158,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     146
+    ],
+    "changed_tokens": 11
+   },
+   {
+    "prompt": 9,
+    "plen": 128,
+    "columns": 158,
+    "caught": 3,
+    "outside": 0,
+    "caught_at": [
+     127,
+     143,
+     153
+    ],
+    "changed_tokens": 13
+   },
+   {
+    "prompt": 10,
+    "plen": 128,
+    "columns": 158,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     130
+    ],
+    "changed_tokens": 25
+   },
+   {
+    "prompt": 11,
+    "plen": 128,
+    "columns": 158,
+    "caught": 2,
+    "outside": 0,
+    "caught_at": [
+     148,
+     157
+    ],
+    "changed_tokens": 11
+   },
+   {
+    "prompt": 12,
+    "plen": 128,
+    "columns": 158,
+    "caught": 2,
+    "outside": 0,
+    "caught_at": [
+     149,
+     153
+    ],
+    "changed_tokens": 9
+   },
+   {
+    "prompt": 13,
+    "plen": 128,
+    "columns": 158,
+    "caught": 0,
+    "outside": 0,
+    "caught_at": [],
+    "changed_tokens": 0
+   },
+   {
+    "prompt": 14,
+    "plen": 128,
+    "columns": 158,
+    "caught": 2,
+    "outside": 0,
+    "caught_at": [
+     131,
+     139
+    ],
+    "changed_tokens": 27
+   },
+   {
+    "prompt": 15,
+    "plen": 128,
+    "columns": 158,
+    "caught": 1,
+    "outside": 0,
+    "caught_at": [
+     158
+    ],
+    "changed_tokens": 1
+   }
+  ]
+ },
+ "_meta": {
+  "utc": "2026-12-23 00:02:31",
+  "commit": "ac38b2f",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "threads": 2
+ }
+}
