@@ -11,6 +11,8 @@ Check that a provider ran the language model it promised, by checking one random
 | [`zk/`](zk/README.md) | hidden | the provider proves it in zero knowledge; a client or a Solidity contract verifies the proof |
 | [`reexec/`](reexec/README.md) | open | the client recomputes it; a dispute game on chain settles disagreements |
 
+`reexec/` was developed as intllm-verify and `zk/` as spotzk.
+
 > **Warning.** This is a research prototype. It is not audited, no human cryptographer has reviewed it, and it must not be used with real funds. The code was written by AI agents (Claude) under my direction.
 
 ## Results
@@ -40,7 +42,7 @@ Predictions and thresholds were written down before the measurements: [zk](zk/PR
 
 ## Prior and concurrent work
 
-- [Cankaya and Berrang](https://github.com/NaciCankaya/hardware_rounding_error_zkp_poc): zero-knowledge proofs of sampled pieces, with GPU rounding errors emulated exactly
+- Cankaya and Berrang ([code](https://github.com/NaciCankaya/hardware_rounding_error_zkp_poc), [post](https://lucidcomputing.substack.com/p/hardware-aligned-zkps-become-viable)): zero-knowledge proofs of sampled pieces, with GPU rounding errors emulated exactly
 - [FlashProve-Next](https://arxiv.org/abs/2611.33741): commits first, then proves sampled parts of production serving
 - [Sampled Layerwise Proofs](https://arxiv.org/abs/2609.27367): proves a sampled subset of committed layer chunks
 - [zk-Sable](https://arxiv.org/abs/2612.01392): zero-knowledge proofs per client from a batched proof of bit-exact inference

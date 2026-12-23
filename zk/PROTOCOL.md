@@ -1,10 +1,10 @@
 # Spot-check proofs for integer LLM inference: protocol and threat model
 
 This document describes the protocol exactly as built in this repository (from commit `5fbbfbd` on, which contains the fixes of the
-independent review, section 11). Labels: **VERIFIED** means a
+review by a separate AI agent, section 11). Labels: **VERIFIED** means a
 test or a measurement in this repository shows it (the test is named); **HYPOTHESIS** means it is argued here but not shown by a
 test or an external proof. Security arguments that apply published theorems to this protocol are HYPOTHESIS: they have not been
-checked by anyone but the author and one independent review (section 11).
+checked by anyone but the author and one review by a separate AI agent (section 11).
 
 Section numbers are referenced from the code: section 3 from `circuit.h` and `Shape.sol`, section 4 from `SpotAdapter.sol`,
 section 5 from `SpotAlgebra.sol`, section 6 from `tests/test_zk.py`, section 7.3 from `circuit.h`.
@@ -358,7 +358,7 @@ for the real model's xtmax = 475), |x| ≤ 512 · 2^9 + 2^9 below it.
 Five rows were not enforced in the first complete version. Two were found while writing this table (deviation 6, commit `d35c3f9`):
 residual additions could use shifts up to SR = 14 (two to eight solutions modulo p for s from 12 to 14; the real model never
 exceeded 11 in 276 M residual steps measured over 12 prompts), and the bounds of the reciprocal square root were model vectors that a
-provider could have made overlap. Three were found by the independent review (section 11, deviation 18, commit `5fbbfbd`), each with
+provider could have made overlap. Three were found by the review by a separate AI agent (section 11, deviation 18, commit `5fbbfbd`), each with
 a demonstrated accepted false statement: softmax numerators were not range-checked at all (they could move by ½), the rescaled
 residual was unbounded, and a normalisation at shift kN − 1 had two outputs per element. VERIFIED: the new checks exist and the
 coordinated alternative witnesses are refused (`test_softmax_numerators_moved_by_half`, `test_rescaled_residual_with_another_remainder`,
@@ -495,9 +495,9 @@ model); REPORT gives F, M₀, M₁ and the break-even against proving every colu
 
 ---
 
-## 11. Independent review, and what changed
+## 11. Review by a separate AI agent, and what changed
 
-One sub-agent that had not seen the work reviewed this document and the code at commit `429012c` (its report is in
+A separate AI agent that had not seen the work reviewed this document and the code at commit `429012c` (its report is in
 `docs/REVIEW.md`). It demonstrated three accepted false statements, natively and through the contract on a local chain:
 
 | Finding | Severity | What it did | Fixed by |

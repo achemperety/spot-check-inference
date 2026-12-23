@@ -3,7 +3,7 @@
 Work of 2026-12-22 and 23 (UTC) on one machine: 2 cores of an Intel Xeon at 2.1 GHz (AVX-512, AMX), 15 GB of memory, no GPU. Kaggle T4
 GPUs were used only for the feasibility runs of section 2. Repository: this one (`spotzk`); predictions in `PREREGISTRATION.md` (first
 commit, never edited, sha256 `1cc22dc1…606da8`), departures in `DEVIATIONS.md` (25 entries), the protocol in `PROTOCOL.md`, the
-independent review in `docs/REVIEW.md`.
+review by a separate AI agent in `docs/REVIEW.md`.
 
 **Labels.** VERIFIED: measured, tested, or read in a source opened during this work (the file is named). HYPOTHESIS: argued,
 estimated or extrapolated, not shown. Every number in a results table is VERIFIED unless the table says otherwise; every number in
@@ -32,7 +32,7 @@ section 7 is HYPOTHESIS.
   126 inconsistent: 99% needs 125 columns, which costs 0.99 of proving all columns (14.9× serving): **for single-token edits spot checks
   save nothing**, as pre-registered. They save at least half the cost of a full proof at 99% only when at least 7 of the 126 columns (5.6%)
   are inconsistent.
-- **Soundness review.** An independent review of the first complete version demonstrated three accepted false statements (two critical,
+- **Soundness review.** A review by a separate AI agent of the first complete version demonstrated three accepted false statements (two critical,
   one major) caused by missing range checks in the circuit. All three were fixed and turned into regression tests before any registered
   measurement (PROTOCOL 11). The uniqueness argument remains HYPOTHESIS.
 - **Larger models (HYPOTHESIS).** On the same CPU, one column would cost 0.19× serving at 7B, 0.16× at 32B, 0.15× at 70B and 0.14× at a
@@ -446,9 +446,9 @@ u = 512 (deviation 25): 7B = 32 layers × 4096 (d_ff 14,336, 8 KV heads, 7.1 G w
 
 ---
 
-## 10. Independent review
+## 10. Review by a separate AI agent
 
-One sub-agent that had not seen the work reviewed PROTOCOL.md and the code at commit `429012c` (`docs/REVIEW.md`). It demonstrated three
+A separate AI agent that had not seen the work reviewed PROTOCOL.md and the code at commit `429012c` (`docs/REVIEW.md`). It demonstrated three
 accepted false statements natively and through the contract on a local chain, and six smaller findings (VERIFIED: the attacks are now
 regression tests and are refused):
 
@@ -468,9 +468,8 @@ regression tests and are refused):
 
 ## 11. Compute, constraints and provenance
 
-- No paid compute. CPU work on this machine; GPU only on Kaggle, private kernels, about 67 GPU-minutes of the 8 hours. The Kaggle token
-  was kept only in `~/.kaggle/` (mode 600), never printed, logged, committed or uploaded; outputs of Kaggle commands were filtered.
-- Nothing was published.
+- No paid compute. CPU work on this machine; GPU only on Kaggle, private kernels, about 67 GPU-minutes of the 8 hours.
+- Nothing had been published when this report was written.
 - Two sub-agents: the first was lost in a session restart before it reported (deviation 13), the second did the review.
 - Every result file records the commit it ran on (`_meta`); deviation 23 explains the two runs made between commits.
 
@@ -484,7 +483,8 @@ make tables    # the tables of this report from bench/results/*.json
 
 ## Sources
 
-- Prototype and harness: `third_party/intllm-verify` (REPORT.md, SPEC.md), https://github.com/achemperety/integer-llm-fidelity
+- Prototype and harness: [../reexec/REPORT.md](../reexec/REPORT.md) and [../reexec/SPEC.md](../reexec/SPEC.md); `zk/third_party/intllm-verify` is the
+  vendored subset; https://github.com/achemperety/integer-llm-fidelity
 - Sable: https://github.com/moonmath-ai/Sable (commit `4e77500`, README and paper)
 - FlashProve: https://github.com/anthropics/FlashProve (commit `c0b9013`)
 - ERC-8535: https://ethereum-magicians.org/t/erc-8535-content-addressed-proof-verifier-registry/30598

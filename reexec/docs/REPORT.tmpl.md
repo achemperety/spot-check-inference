@@ -113,8 +113,8 @@ who relied on samples, with a fresh seed per request, and one who audited at onc
 | Channel settlement; two-receipt slash; forced output reveal | {{SETTLE}}k; {{EQ}}k; {{REV}}k | V |
 | Honest request | 0 | V |
 
-**What the reviews found.** In the first complete matrix every contract and safety check passed. Then I read the code again, and a sub-agent
-reviewed it independently. Together that gave 16 entries, all fixed, most with a test of their own (deviations 14 and 15). The serious ones:
+**What the reviews found.** In the first complete matrix every contract and safety check passed. Then I read the code again, and there was a
+review by a separate AI agent. Together that gave 16 entries, all fixed, most with a test of their own (deviations 14 and 15). The serious ones:
 
 | Fault | What it allowed | Why the tests had missed it |
 | --- | --- | --- |

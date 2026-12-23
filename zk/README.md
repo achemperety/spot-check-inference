@@ -9,7 +9,7 @@ on chain through an ERC-8535 adapter.
 - `DEVIATIONS.md` — every departure from it.
 - `PROTOCOL.md` — the protocol as built, threat model, soundness and zero-knowledge arguments.
 - `REPORT.md` — results against the pre-registration, answers to the design questions, extrapolation, kill criteria.
-- `docs/REVIEW.md` — the independent soundness and zero-knowledge review of an earlier commit (`429012c`); PROTOCOL.md 11 says what changed.
+- `docs/REVIEW.md` — the soundness and zero-knowledge review by a separate AI agent, of an earlier commit (`429012c`); PROTOCOL.md 11 says what changed.
 
 ## Layout
 
@@ -25,7 +25,7 @@ on chain through an ERC-8535 adapter.
 
 ## Set-up
 
-Linux on x86-64 with AVX-512 (AMX is used when present), g++ ≥ 13, Python 3.11+ with numpy, pytest, web3, pycryptodome; Foundry
+Linux on x86-64 with AVX-512 (F, BW, DQ) and VAES (AMX is used when present), g++ ≥ 13, Python 3.11+ with numpy, pytest, web3, pycryptodome; Foundry
 (`forge`, `anvil` 1.7) and solc 0.8.28, on `PATH` or in `~/tools/bin` with `FOUNDRY_SOLC` set. The tests need only the 4.6 MB test
 model in `data/tiny/` (included). The benchmarks need the integer TinyLlama-1.1B in `data/real/` (`tinyllama.imodel`,
 `tinyllama_w4.imodel`, `tokens.npz`, made with `integer-llm-fidelity`'s exporter) and about 40 GB of disk for its weight codeword.

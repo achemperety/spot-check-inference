@@ -24,6 +24,7 @@ The three files are byte-identical to the originals.
 - Working notes of intllm-verify were left out, and references to them removed.
 - A Kaggle account name was redacted from one input path in each of two result files, `reexec/results/gpu/session11/harness.json` and `reexec/results/gpu/session12/harness.json`. No measurement changed. `reexec/gpu/kaggle/build.py` now takes the account name as an argument.
 - Sandbox home paths were shortened in two `zk/bench/` scripts and in `zk/docs/REVIEW.md`.
+- Reviews by an AI sub-agent, called "independent" in the originals, are now called reviews by a separate AI agent. The commit subjects below and two code comments keep the old wording.
 - All other result files, fixtures and proofs are byte-identical to the originals.
 - `reexec/gpu/kaggle/jobs/7_round4.json`, `8_round5.json` and `9_round6.json` compare engine versions by their old commits, which this repository does not contain. Those three jobs cannot be repeated from here.
 
