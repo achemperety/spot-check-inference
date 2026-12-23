@@ -1,0 +1,44 @@
+{
+ "F1 int16": {
+  "mismatches": {
+   "X": 0,
+   "O": 0,
+   "SO": 0,
+   "EXT": 0,
+   "K": 0,
+   "V": 0,
+   "argmax": 0,
+   "logits": 0,
+   "greedy": 0
+  },
+  "integers": 136779840
+ },
+ "F1 packed + digits": {
+  "mismatches": {
+   "X": 0,
+   "O": 0,
+   "SO": 0,
+   "EXT": 0,
+   "K": 0,
+   "V": 0,
+   "argmax": 0,
+   "logits": 0,
+   "greedy": 0
+  },
+  "integers": 136779840
+ },
+ "F2": {
+  "2048": {
+   "boundary": 15637,
+   "random": 1000000,
+   "shifts": 12,
+   "mismatches": 0
+  },
+  "256": {
+   "boundary": 13346,
+   "random": 100000,
+   "shifts": 12,
+   "mismatches": 0
+  }
+ }
+}

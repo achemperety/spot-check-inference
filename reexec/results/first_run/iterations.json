@@ -1,0 +1,132 @@
+{
+ "commit": {
+  "128": {
+   "v1_ms": 40.073541999845474,
+   "v2_ms": 4.691835999437899,
+   "v1_bytes_per_cell": 13440,
+   "v2_bytes_per_cell": 3284,
+   "v2_ms_scalar_keccak": 31.808982000256947
+  },
+  "512": {
+   "v1_ms": 134.78205400042498,
+   "v2_ms": 20.844358000431384,
+   "v1_bytes_per_cell": 13440,
+   "v2_bytes_per_cell": 3284
+  }
+ },
+ "wire_bytes": {
+  "128": {
+   "v1_D": 99922.0,
+   "v1_S": 464774.0,
+   "v2_D2_packed": 99646.0,
+   "v2_D2_rice": 74067.5,
+   "v2_S2_packed": 194902.0,
+   "v2_S2_rice": 157667.5,
+   "column_packed": 65110,
+   "column_rice": 44242
+  },
+  "512": {
+   "v1_D": 150362.0,
+   "v1_S": 631086.0,
+   "v2_D2_packed": 154654.0,
+   "v2_D2_rice": 114660.0,
+   "v2_S2_packed": 302326.0,
+   "v2_S2_rice": 236468.0,
+   "column_packed": 67318,
+   "column_rice": 49788
+  }
+ },
+ "layouts": {
+  "int16": {
+   "prefill96_ms": 570.0900780002485,
+   "prefill480_ms": 4413.779747999797,
+   "decode_ms": 97.73455199996306,
+   "column_ms": 85.9299789999568,
+   "reexec128_ms": 895.2601390001291,
+   "reexec512_ms": 4938.090595000176
+  },
+  "packed": {
+   "prefill96_ms": 543.7416120003036,
+   "prefill480_ms": 4296.0200360003,
+   "decode_ms": 67.68699087501773,
+   "column_ms": 60.26555800053757,
+   "reexec128_ms": 802.9797589997543,
+   "reexec512_ms": 4803.768619000039
+  },
+  "packed+digits": {
+   "prefill96_ms": 362.58626699964225,
+   "prefill480_ms": 1859.138828000141,
+   "decode_ms": 58.6380194999947,
+   "column_ms": 52.64951299977838,
+   "reexec128_ms": 468.403608000699,
+   "reexec512_ms": 2099.6309380007006
+  }
+ },
+ "light": {
+  "state_bytes": 2252800,
+  "setup_s": 0.8104603000001589,
+  "opening_bytes": 933765,
+  "check_ms": 15.531729999565869,
+  "full_state_bytes": 2332873728,
+  "full_opening_bytes": 45417,
+  "full_check_ms": 52.64951299977838
+ },
+ "chain": {
+  "fan 4/4": {
+   "gas": 1582120.75,
+   "txs": 37,
+   "dot_step_gas": 175037,
+   "provider_gas": 694110.75,
+   "tape_depth": 18,
+   "tape_leaves": 148743
+  },
+  "fan 16/16": {
+   "gas": 1074500.75,
+   "txs": 21,
+   "dot_step_gas": 175037,
+   "provider_gas": 482628.75,
+   "tape_depth": 18,
+   "tape_leaves": 148743
+  },
+  "fan 64/16": {
+   "gas": 1102712.75,
+   "txs": 17,
+   "dot_step_gas": 175037,
+   "provider_gas": 584875.75,
+   "tape_depth": 18,
+   "tape_leaves": 148743
+  },
+  "fan 64/64": {
+   "gas": 1130668.5,
+   "txs": 15,
+   "dot_step_gas": 175037,
+   "provider_gas": 649829.5,
+   "tape_depth": 18,
+   "tape_leaves": 148743
+  },
+  "fan 256/256": {
+   "gas": 1962530.0,
+   "txs": 13,
+   "dot_step_gas": 175037,
+   "provider_gas": 1518744.0,
+   "tape_depth": 18,
+   "tape_leaves": 148743
+  },
+  "dot 128": {
+   "gas": 1137393.0,
+   "txs": 23,
+   "dot_step_gas": 161892,
+   "provider_gas": 511051.25,
+   "tape_depth": 19,
+   "tape_leaves": 275859
+  },
+  "dot 512": {
+   "gas": 1075706.0,
+   "txs": 21,
+   "dot_step_gas": 201895,
+   "provider_gas": 477375.25,
+   "tape_depth": 17,
+   "tape_leaves": 88571
+  }
+ }
+}

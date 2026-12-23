@@ -1,0 +1,103 @@
+{
+ "build": "cuda, gcc 13.3.0",
+ "groups": {
+  "scalar minshift": {
+   "cases": 20080,
+   "integers": 20080,
+   "differing": 0
+  },
+  "scalar rsqrt": {
+   "cases": 33201,
+   "integers": 66402,
+   "differing": 0
+  },
+  "scalar shift": {
+   "cases": 20000,
+   "integers": 20000,
+   "differing": 0
+  },
+  "scalar division": {
+   "cases": 180000,
+   "integers": 180000,
+   "differing": 0
+  },
+  "norm": {
+   "cases": 120,
+   "integers": 3786552,
+   "differing": 0
+  },
+  "attention output row": {
+   "cases": 159,
+   "integers": 35968146,
+   "differing": 0
+  },
+  "activation and block transform": {
+   "cases": 72,
+   "integers": 6894792,
+   "differing": 0
+  },
+  "rotation and caches": {
+   "cases": 96,
+   "integers": 41820160,
+   "differing": 0
+  },
+  "attention (scores, softmax, mix)": {
+   "cases": 96,
+   "integers": 33456128,
+   "differing": 0
+  },
+  "leaf messages": {
+   "cases": 144,
+   "integers": 93312,
+   "differing": 0
+  },
+  "hash tree (roots)": {
+   "cases": 54,
+   "integers": 72,
+   "differing": 0
+  },
+  "argmax ties": {
+   "cases": 7,
+   "integers": 71,
+   "differing": 0
+  },
+  "gemm qkv": {
+   "cases": 1731,
+   "integers": 247365120,
+   "differing": 0
+  },
+  "gemm o": {
+   "cases": 1731,
+   "integers": 197892096,
+   "differing": 0
+  },
+  "gemm gate-up": {
+   "cases": 1735,
+   "integers": 1457505280,
+   "differing": 0
+  },
+  "gemm down": {
+   "cases": 1731,
+   "integers": 197892096,
+   "differing": 0
+  },
+  "gemm lm": {
+   "cases": 1513,
+   "integers": 60289,
+   "differing": 0
+  },
+  "products of nearly equal rows": {
+   "cases": 27,
+   "integers": 9907200,
+   "differing": 0
+  },
+  "plain FP16 products, small operands": {
+   "cases": 90,
+   "integers": 11075178,
+   "differing": 0
+  }
+ },
+ "differing": 0,
+ "seconds": 376.33398628234863,
+ "full": true
+}

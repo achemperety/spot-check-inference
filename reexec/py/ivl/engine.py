@@ -1,0 +1,250 @@
+"""ctypes binding of the C engine and the `.imodel` loader."""
+import ctypes as C
+import json
+import mmap
+import os
+import struct
+
+import numpy as np
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+P = C.c_void_p
+I = C.c_int32
+WK = ("wq", "wk", "wv", "wo", "wg", "wu", "wd", "silu", "c_q", "c_k", "c_v", "c_o", "c_g", "c_u", "c_d")
+
+
+class CLayer(C.Structure):
+    _fields_ = [(k, P) for k in WK] + [(k, I) for k in ("sh_a1", "sh_a2", "sh_rq", "sh_rk", "sh_idx", "pad")]
+
+
+class CModel(C.Structure):
+    _fields_ = [(k, I) for k in ("L", "d", "f", "H", "KV", "hd", "V", "N", "hb", "act", "resid", "qk", "prob", "idxb")] + \
+               [(k, P) for k in ("E", "lm", "c_lm", "cos_", "sin_", "exp_tab")] + [("lay", C.POINTER(CLayer))]
+
+
+class CState(C.Structure):
+    _fields_ = [("Tmax", I), ("pos", I)] + [(k, P) for k in ("K", "V", "O", "SO", "GS", "EXT", "X", "HF", "ARG", "LOGITS")]
+
+
+HOOK = C.CFUNCTYPE(None, P, C.c_int, C.c_long, C.c_long)
+F_LM_ALL, F_NO_LM = 1, 2
+
+
+def ptr(a):
+    return a.ctypes.data_as(P) if a is not None else None
+
+
+def load_lib(build="libivl.so"):
+    lib = C.CDLL(os.path.join(ROOT, "engine", build))
+    lib.ivl_build.restype = C.c_char_p
+    lib.ivl_forward.restype = C.c_double
+    lib.ivl_forward.argtypes = [P, P, P, C.c_long, C.c_int, P, P]
+    lib.ivl_pm.argtypes = [P, C.c_int, C.c_long, P, P, P, P]
+    lib.ivl_qkv.argtypes = [P, C.c_int, C.c_long, P, P, P, C.c_int, C.c_int, C.c_int, P, P, P, C.c_long]
+    lib.ivl_attn_group.argtypes = [P, C.c_int, C.c_long, P, P, P, P, P]
+    lib.ivl_attn_rows.argtypes = [P, C.c_int, C.c_long, P, P, P, P, C.c_long, P]
+    lib.ivl_attn_mix.argtypes = [P, C.c_long, P, P, P]
+    lib.ivl_o_row.argtypes = [P, P, P, P, P]
+    lib.ivl_lm.argtypes = [P, C.c_long, P, P, P]
+    lib.ivl_embed.argtypes = [P, C.c_long, P, P]
+    lib.ivl_norm_rows.argtypes = [P, C.c_long, P, P, P]
+    lib.ivl_norm.argtypes = [P, P, P]
+    lib.ivl_gemm.argtypes = [P, C.c_long, C.c_long, P, C.c_long, P, C.c_long]
+    lib.ivl_rsqrt.argtypes = [C.c_int64, C.c_int64, P, P]
+    lib.ivl_minshift.argtypes = [C.c_int64, C.c_int64, C.c_int]
+    lib.ivl_alt_add.argtypes = [P, C.c_long, C.c_long, C.c_int]
+    lib.ivl_threads(2)
+    return lib
+
+
+def read_header(path):
+    with open(path, "rb") as fh:
+        assert fh.read(8) == b"IMODEL1\0"
+        (n,) = struct.unpack("<Q", fh.read(8))
+        return json.loads(fh.read(n)), 16 + n
+
+
+def alloc(nbytes):
+    """Anonymous memory on transparent huge pages (fewer TLB misses on the 2.2 GB of weights)."""
+    m = mmap.mmap(-1, max(nbytes, 1), flags=mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS)
+    if hasattr(mmap, "MADV_HUGEPAGE"):
+        try:
+            m.madvise(mmap.MADV_HUGEPAGE)
+        except OSError:
+            pass
+    return np.frombuffer(m, dtype=np.uint8)
+
+
+class IntModel:
+    """An exported integer model held in memory, with its C descriptor."""
+
+    def __init__(self, path, lib=None, _share=None):
+        self.path, self.lib = path, lib or load_lib()
+        self.hdr, base = read_header(path)
+        c = self.hdr["cfg"]
+        self.L, self.d, self.f, self.H, self.KV, self.hd, self.V, self.N = (c[k] for k in ("L", "d", "f", "H", "KV", "hd", "V", "N"))
+        self.od, self.gd = self.H * self.hd, self.H // self.KV * self.hd
+        if max(self.d, self.od, self.f) > 8192:
+            raise ValueError("the row buffers in engine.c hold 8,192 values; this model has wider rows")
+        if _share is None:
+            size = os.path.getsize(path) - base
+            self.buf = alloc(size)
+            with open(path, "rb") as fh:
+                fh.seek(base)
+                mv, off = memoryview(self.buf), 0
+                while off < size:
+                    off += fh.readinto(mv[off:off + (1 << 26)])
+        else:
+            self.buf = _share
+        self.t = {}
+        for name, i in self.hdr["tensors"].items():
+            dt = np.dtype(i["dtype"])
+            n = int(np.prod(i["shape"]))
+            self.t[name] = self.buf[i["offset"]:i["offset"] + n * dt.itemsize].view(dt).reshape(i["shape"])
+        self.lay = (CLayer * self.L)()
+        for l in range(self.L):
+            for k in WK:
+                setattr(self.lay[l], k, ptr(self.t[f"{k}.{l}"]))
+            for k in ("sh_a1", "sh_a2", "sh_rq", "sh_rk", "sh_idx"):
+                setattr(self.lay[l], k, self.hdr["layers"][l][k])
+        b = self.hdr["bits"]
+        self.c = CModel(self.L, self.d, self.f, self.H, self.KV, self.hd, self.V, self.N, c["had_block"], b["act"], b["resid"],
+                        b["qk"], b["prob"], b["exp_index"], ptr(self.t["E"]), ptr(self.t["lm"]), ptr(self.t["c_lm"]),
+                        ptr(self.t["cos"]), ptr(self.t["sin"]), ptr(self.t["exp_tab"]), self.lay)
+        self.ref = C.byref(self.c)
+
+    def with_lib(self, lib):
+        m = IntModel(self.path, lib, _share=self.buf)
+        return m
+
+    def accelerate(self, what=3):
+        """Build the packed (1) and int8-digit (2) copies of the weights; returns what the CPU supports."""
+        got = what
+        for k, a in self.t.items():
+            if k.split(".")[0] in WK[:7] or k == "lm":
+                got &= self.lib.ivl_alt_add(ptr(a), a.shape[0], a.shape[1], what)
+        return got
+
+    def variant(self, src):
+        """A model whose layer l is layer src[l][1] of model src[l][0]; `src[l][2]` optionally names the tensors to take
+        (the rest stays this model's own). Static shifts across layer borders follow the exponents of the parts used."""
+        v = IntModel(self.path, self.lib, _share=self.buf)
+        v._keep = [s[0] for s in src]
+        prev = self.hdr["e_emb"]
+        for l, s in enumerate(src):
+            o, k, names = s[0], s[1], (s[2] if len(s) > 2 else None)
+            lay = o.lay[k]
+            for nm in WK if names is None else names:
+                setattr(v.lay[l], nm, getattr(lay, nm))
+                v.t[f"{nm}.{l}"] = o.t[f"{nm}.{k}"]
+            e = o.hdr["layers"][k]["E"]
+            if names is None:
+                for nm in ("sh_a2", "sh_rq", "sh_rk", "sh_idx"):
+                    setattr(v.lay[l], nm, getattr(lay, nm))
+                v.lay[l].sh_a1 = e["add1"] - prev
+                v.hdr["layers"][l].update({nm: getattr(v.lay[l], nm) for nm in ("sh_a1", "sh_a2", "sh_rq", "sh_rk", "sh_idx")})
+            prev = e["add2"]
+        return v
+
+    # ---- single-unit helpers used by the verifier (n rows at a time)
+    def embed(self, tok):
+        tok = np.ascontiguousarray(tok, np.int32)
+        x = np.empty((len(tok), self.d), np.int32)
+        self.lib.ivl_embed(self.ref, len(tok), ptr(tok), ptr(x))
+        return x
+
+    def norm(self, x):
+        h, e = np.empty(x.shape, np.int16), np.empty(len(x), np.int32)
+        self.lib.ivl_norm_rows(self.ref, len(x), ptr(x), ptr(h), ptr(e))
+        return h, e
+
+    def kv(self, l, h, eh, tpos, g0=0, g1=None):
+        g1 = self.KV if g1 is None else g1
+        n = len(h)
+        tpos = np.ascontiguousarray(tpos, np.int32)
+        k, v = np.empty((self.KV, n, self.hd), np.int16), np.empty((self.KV, n, self.hd), np.int16)
+        self.lib.ivl_qkv(self.ref, l, n, ptr(h), ptr(eh), ptr(tpos), 2, g0, g1, None, ptr(k), ptr(v), n * self.hd)
+        return k[g0:g1], v[g0:g1]
+
+    def q(self, l, h, eh, tpos, g0=0, g1=None):
+        g1 = self.KV if g1 is None else g1
+        tpos = np.ascontiguousarray(tpos, np.int32)
+        rq = np.empty((len(h), (g1 - g0) * self.gd), np.int16)
+        self.lib.ivl_qkv(self.ref, l, len(h), ptr(h), ptr(eh), ptr(tpos), 1, g0, g1, ptr(rq), None, None, 0)
+        return rq
+
+    def attn(self, l, t, rq, K, V):
+        """Unshifted mix of one head group for the query token t; K, V: contiguous [t+1, hd]."""
+        av = np.empty(self.gd, np.int32)
+        self.lib.ivl_attn_group(self.ref, l, t, ptr(rq), ptr(K), ptr(V), ptr(av), None)
+        return av
+
+    def attn_rows(self, l, tpos, rq, K, V):
+        """Unshifted mixes [n, od] of the query tokens tpos over the committed rows K, V [KV, T, hd]."""
+        tpos = np.ascontiguousarray(tpos, np.int32)
+        av = np.empty((len(tpos), self.od), np.int32)
+        self.lib.ivl_attn_rows(self.ref, l, len(tpos), ptr(tpos), ptr(rq), ptr(K), ptr(V), K.shape[1], ptr(av))
+        return av
+
+    def attn_p(self, l, t, rq, K):
+        """Probabilities [heads of the group, t+1] only."""
+        p = np.empty((self.H // self.KV, t + 1), np.int16)
+        self.lib.ivl_attn_group(self.ref, l, t, ptr(rq), ptr(K), None, None, ptr(p))
+        return p
+
+    def attn_mix(self, t, p, V):
+        av = np.empty(self.gd, np.int32)
+        self.lib.ivl_attn_mix(self.ref, t, ptr(p), ptr(V), ptr(av))
+        return av
+
+    def pm(self, l, x, o, so):
+        so = np.ascontiguousarray(so, np.int32)
+        out = np.empty_like(x)
+        self.lib.ivl_pm(self.ref, l, len(x), ptr(x), ptr(o), ptr(so), ptr(out))
+        return out
+
+    def lm_argmax(self, hf, logits=False):
+        a = np.empty(len(hf), np.int32)
+        lg = np.empty((len(hf), self.V), np.int64) if logits else None
+        self.lib.ivl_lm(self.ref, len(hf), ptr(hf), ptr(a), ptr(lg))
+        return (a, lg) if logits else a
+
+
+class Trace:
+    """Buffers of one request: K/V cache plus every tensor a commitment scheme may need."""
+
+    def __init__(self, m, Tmax, x=True, ext=True, logits=False):
+        self.m, self.Tmax = m, Tmax
+        L, KV, hd, d, od = m.L, m.KV, m.hd, m.d, m.od
+        z = lambda s, dt: alloc(int(np.prod(s)) * np.dtype(dt).itemsize).view(dt).reshape(s)  # noqa: E731
+        self.K, self.V = z((L, KV, Tmax, hd), np.int16), z((L, KV, Tmax, hd), np.int16)
+        self.O, self.SO = z((L, Tmax, od), np.int16), z((L, Tmax), np.int32)
+        self.GS = z((L, Tmax), np.int32)
+        self.EXT = z((L, Tmax, KV, 2), np.int32) if ext else None
+        self.X = z((L, Tmax, d), np.int32) if x else None
+        self.HF, self.ARG = z((Tmax, d), np.int16), z((Tmax,), np.int32)
+        self.LOGITS = np.empty((Tmax, m.V), np.int64) if logits else None
+        self.c = CState(Tmax, 0, *(ptr(getattr(self, k)) for k in ("K", "V", "O", "SO", "GS", "EXT", "X", "HF", "ARG", "LOGITS")))
+
+    @property
+    def pos(self):
+        return self.c.pos
+
+    def forward(self, tokens, flags=0, hook=None, ctx=None, model=None):
+        tok = np.ascontiguousarray(tokens, np.int32)
+        m = model or self.m
+        r = m.lib.ivl_forward(m.ref, C.byref(self.c), ptr(tok), len(tok), flags, hook, ctx)
+        if r < 0:
+            raise ValueError("sequence too long")
+        return r
+
+
+def greedy(m, prompt, n_new, tr=None, **kw):
+    """Prefill, then one-token decode steps. Returns (generated tokens, trace)."""
+    tr = tr or Trace(m, len(prompt) + n_new, **kw)
+    tr.forward(prompt)
+    out = [int(tr.ARG[tr.pos - 1])]
+    while len(out) < n_new:
+        tr.forward([out[-1]])
+        out.append(int(tr.ARG[tr.pos - 1]))
+    return np.array(out, np.int32), tr

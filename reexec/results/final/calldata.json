@@ -1,0 +1,36 @@
+{
+ "by_transaction": {
+  "openTrace": {
+   "gas": 86217.0,
+   "floor": 29750.0,
+   "bytes": 356.0
+  },
+  "reveal": {
+   "gas": 44465.0,
+   "floor": 44465.0,
+   "bytes": 644.0
+  },
+  "descend": {
+   "gas": 40570.0,
+   "floor": 30810.0,
+   "bytes": 324.0
+  },
+  "postTape": {
+   "gas": 84786.0,
+   "floor": 71465.0,
+   "bytes": 1412.0
+  },
+  "revealLeaves": {
+   "gas": 44698.5,
+   "floor": 44455.0,
+   "bytes": 724.0
+  },
+  "step": {
+   "gas": 144341.0,
+   "floor": 115900.0,
+   "bytes": 2660.0
+  }
+ },
+ "floor_share": 0.8269579870278474,
+ "disputes": 4
+}

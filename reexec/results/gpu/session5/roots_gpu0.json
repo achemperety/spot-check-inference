@@ -1,0 +1,122 @@
+{
+ "batch 1, golden only": {
+  "requests": 128,
+  "steps": 384,
+  "seconds": 4.52095890045166,
+  "prompt": {
+   "count": 128,
+   "roots_equal": 128,
+   "tokens_equal": 128,
+   "wrong": []
+  },
+  "greedy": {
+   "count": 8,
+   "roots_equal": 8,
+   "tokens_equal": 8,
+   "wrong": []
+  }
+ },
+ "batch 1, mixed": {
+  "requests": 168,
+  "steps": 1296,
+  "seconds": 11.44116997718811,
+  "prompt": {
+   "count": 128,
+   "roots_equal": 128,
+   "tokens_equal": 128,
+   "wrong": []
+  },
+  "greedy": {
+   "count": 8,
+   "roots_equal": 8,
+   "tokens_equal": 8,
+   "wrong": []
+  },
+  "other": {
+   "count": 32,
+   "roots_equal": 32,
+   "tokens_equal": 32,
+   "wrong": []
+  }
+ },
+ "batch 8, golden only": {
+  "requests": 128,
+  "steps": 48,
+  "seconds": 2.2600555419921875,
+  "prompt": {
+   "count": 128,
+   "roots_equal": 128,
+   "tokens_equal": 128,
+   "wrong": []
+  },
+  "greedy": {
+   "count": 8,
+   "roots_equal": 8,
+   "tokens_equal": 8,
+   "wrong": []
+  }
+ },
+ "batch 8, mixed": {
+  "requests": 168,
+  "steps": 206,
+  "seconds": 4.294875144958496,
+  "prompt": {
+   "count": 128,
+   "roots_equal": 128,
+   "tokens_equal": 128,
+   "wrong": []
+  },
+  "greedy": {
+   "count": 8,
+   "roots_equal": 8,
+   "tokens_equal": 8,
+   "wrong": []
+  },
+  "other": {
+   "count": 32,
+   "roots_equal": 32,
+   "tokens_equal": 32,
+   "wrong": []
+  }
+ },
+ "batch 32, golden only": {
+  "requests": 128,
+  "steps": 36,
+  "seconds": 2.482783079147339,
+  "prompt": {
+   "count": 128,
+   "roots_equal": 128,
+   "tokens_equal": 128,
+   "wrong": []
+  },
+  "greedy": {
+   "count": 32,
+   "roots_equal": 32,
+   "tokens_equal": 32,
+   "wrong": []
+  }
+ },
+ "batch 32, mixed": {
+  "requests": 168,
+  "steps": 101,
+  "seconds": 3.3009798526763916,
+  "prompt": {
+   "count": 128,
+   "roots_equal": 128,
+   "tokens_equal": 128,
+   "wrong": []
+  },
+  "greedy": {
+   "count": 8,
+   "roots_equal": 8,
+   "tokens_equal": 8,
+   "wrong": []
+  },
+  "other": {
+   "count": 32,
+   "roots_equal": 32,
+   "tokens_equal": 32,
+   "wrong": []
+  }
+ }
+}

@@ -1,0 +1,13 @@
+gpu/mutants.py --wide data/real/tinyllama.imodel, commit ded15b7, CPU emulator, 2026-12-22
+
+ok  none: 0 integers differ
+ok  a row's bound 2.8 times too generous: emulator: an FP32 accumulator could round
+ok  interval for all rows doubled: emulator: an FP32 accumulator could round
+ok  interval of a warp four times too long: emulator: an FP32 accumulator could round
+ok  norm of the tokens too small: emulator: an FP32 accumulator could round
+ok  norm of the weights too small: emulator: an FP32 accumulator could round
+ok  watched sums: no margin for the next window: emulator: an FP32 accumulator could round
+ok  watched sums: window grows faster than its bound: emulator: an FP32 accumulator could round
+ok  watched sums: nobody watches: emulator: an FP32 accumulator could round
+ok  watched sums: full list ignored: emulator: an FP32 accumulator could round
+ok  watched sums: list not added: 524 integers differ

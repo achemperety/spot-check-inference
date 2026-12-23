@@ -1,0 +1,45 @@
+{
+ "steps": [
+  "env",
+  "build",
+  "model",
+  "kernels",
+  "roots",
+  "limits",
+  "before",
+  "tune",
+  "vllm"
+ ],
+ "args": {
+  "before": [
+   "--n",
+   "4",
+   "--formats",
+   "3",
+   "--configs",
+   "E2",
+   "--profile",
+   "--sweep",
+   "[{\"small\": {\"qkv\": [1, 1, 2, 4, 1, 4, 1], \"o\": [1, 1, 2, 4, 1, 4, 1], \"gu\": [0, 1, 2, 4, 1, 1, 1], \"d\": [1, 1, 2, 1, 1, 4, 1], \"lm\": [1, 1, 2, 4, 1, 2, 1]}, \"large\": {\"*\": [1, 2, 4, 4, 2, 1, 0]}, \"attn\": 1}]"
+  ],
+  "vllm": {
+   "n": 3,
+   "versions": [
+    [
+     "0.18.1",
+     [
+      {
+       "mnbt": 8192,
+       "backend": "FLASHINFER",
+       "eager": true
+      },
+      {
+       "mnbt": 8192,
+       "backend": "FLASHINFER"
+      }
+     ]
+    ]
+   ]
+  }
+ }
+}

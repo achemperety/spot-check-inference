@@ -1,0 +1,103 @@
+{
+ "tx_gas": {
+  "open": 86217.0,
+  "reveal": 44480.0,
+  "descend": 39991.0,
+  "tape": 85180.0,
+  "leaves": 43745.0,
+  "step": 132495.0
+ },
+ "measured_inputs": {
+  "o_bits_on_wire": 6.048650568181818,
+  "bytes_per_key_and_head_dim": 1.9590051111326228,
+  "column_bandwidth_GBps": 19.084927380252836,
+  "column_batched_GMACps": 118.37567693928676
+ },
+ "T=128 check": {
+  "bytes_per_cell": 3284.0,
+  "bytes_per_cell_v1": 13440,
+  "MB_per_token": 0.074828,
+  "perms_per_cell": 32,
+  "column_KB": 44.37,
+  "pair_KB_mean_t": 8.024084935199223,
+  "request_KB": 69.53176987039845,
+  "column_GMAC": 0.853540864,
+  "column_s_single": 0.05590412050003124,
+  "column_s_batched": 0.007210441250002475,
+  "weights_GB_10bit": 1.21110528,
+  "trace_bits": 18,
+  "tape_bits": 18,
+  "txs": 21,
+  "gas_M": 1.063396
+ },
+ "T=4096": {
+  "TinyLlama-1.1B": {
+   "bytes_per_cell": 3284.0,
+   "bytes_per_cell_v1": 13440,
+   "MB_per_token": 0.074828,
+   "perms_per_cell": 32,
+   "column_KB": 48.786,
+   "pair_KB_mean_t": 256.77071792637514,
+   "request_KB": 571.4410358527504,
+   "column_GMAC": 0.853540864,
+   "column_s_single": 0.05590412050003124,
+   "column_s_batched": 0.007210441250002475,
+   "weights_GB_10bit": 1.21110528,
+   "trace_bits": 22,
+   "tape_bits": 18,
+   "txs": 23,
+   "gas_M": 1.147867
+  },
+  "7B": {
+   "bytes_per_cell": 5908.0,
+   "bytes_per_cell_v1": 23680,
+   "MB_per_token": 0.169924,
+   "perms_per_cell": 56,
+   "column_KB": 94.43427272727274,
+   "pair_KB_mean_t": 513.5414358527503,
+   "request_KB": 1137.4659444327733,
+   "column_GMAC": 6.062866432,
+   "column_s_single": 0.39709781908007447,
+   "column_s_batched": 0.0512171637684451,
+   "weights_GB_10bit": 8.15661056,
+   "trace_bits": 22,
+   "tape_bits": 21,
+   "txs": 25,
+   "gas_M": 1.232338
+  },
+  "32B": {
+   "bytes_per_cell": 9256.0,
+   "bytes_per_cell_v1": 34944,
+   "MB_per_token": 0.598824,
+   "perms_per_cell": 88,
+   "column_KB": 289.3527272727273,
+   "pair_KB_mean_t": 513.5414358527503,
+   "request_KB": 1339.219598978228,
+   "column_GMAC": 28.85681152,
+   "column_s_single": 1.8900262852099015,
+   "column_s_batched": 0.24377314889443258,
+   "weights_GB_10bit": 39.0070272,
+   "trace_bits": 24,
+   "tape_bits": 23,
+   "txs": 27,
+   "gas_M": 1.316809
+  },
+  "70B class (72B)": {
+   "bytes_per_cell": 13096.0,
+   "bytes_per_cell_v1": 53376,
+   "MB_per_token": 1.05796,
+   "perms_per_cell": 120,
+   "column_KB": 547.3454545454546,
+   "pair_KB_mean_t": 513.5414358527503,
+   "request_KB": 1610.8827262509553,
+   "column_GMAC": 63.50176256,
+   "column_s_single": 4.159156679953184,
+   "column_s_batched": 0.5364426561426903,
+   "weights_GB_10bit": 87.7658112,
+   "trace_bits": 24,
+   "tape_bits": 24,
+   "txs": 27,
+   "gas_M": 1.316809
+  }
+ }
+}

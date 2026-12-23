@@ -1,0 +1,93 @@
+{
+ "groups": {
+  "scalar minshift": {
+   "cases": 20080,
+   "integers": 20080,
+   "differing": 0
+  },
+  "scalar rsqrt": {
+   "cases": 33201,
+   "integers": 66402,
+   "differing": 0
+  },
+  "scalar shift": {
+   "cases": 20000,
+   "integers": 20000,
+   "differing": 0
+  },
+  "scalar division": {
+   "cases": 180000,
+   "integers": 180000,
+   "differing": 0
+  },
+  "norm": {
+   "cases": 40,
+   "integers": 1262184,
+   "differing": 0
+  },
+  "attention output row": {
+   "cases": 21,
+   "integers": 831894,
+   "differing": 0
+  },
+  "activation and block transform": {
+   "cases": 24,
+   "integers": 2298264,
+   "differing": 0
+  },
+  "rotation and caches": {
+   "cases": 96,
+   "integers": 20910128,
+   "differing": 0
+  },
+  "attention (scores, softmax, mix)": {
+   "cases": 48,
+   "integers": 16728064,
+   "differing": 0
+  },
+  "leaf messages": {
+   "cases": 144,
+   "integers": 93312,
+   "differing": 0
+  },
+  "hash tree (roots)": {
+   "cases": 54,
+   "integers": 72,
+   "differing": 0
+  },
+  "argmax ties": {
+   "cases": 7,
+   "integers": 71,
+   "differing": 0
+  },
+  "gemm qkv": {
+   "cases": 220,
+   "integers": 41162240,
+   "differing": 0
+  },
+  "gemm o": {
+   "cases": 220,
+   "integers": 32929792,
+   "differing": 0
+  },
+  "gemm gate-up": {
+   "cases": 228,
+   "integers": 919311360,
+   "differing": 0
+  },
+  "gemm down": {
+   "cases": 220,
+   "integers": 32929792,
+   "differing": 0
+  },
+  "gemm lm": {
+   "cases": 148,
+   "integers": 6853,
+   "differing": 0
+  }
+ },
+ "differing": 0,
+ "full": true,
+ "commit": "63e4c70",
+ "gpu": 0
+}

@@ -1,0 +1,75 @@
+Selected lines of the log of the second GPU session (commit ed245ca, 2x T4, 2026-12-22): roots, tuning round 1, choice of the vLLM
+variant, preliminary comparison. The comparison is exploratory; the verdicts come from the final run.
+
+[    0.0 s] steps ['env', 'build', 'model', 'roots', 'tune', 'vllm', 'final', 'blas', 'cpuhash']
+[    0.0 s] ===== env
+[    4.2 s] ===== build
+[   10.9 s] compiler ready
+[   38.3 s] built 3894176
+[   38.3 s] ===== model
+[   65.4 s] model unpacked, SHA-256 equal to the local file
+[   65.4 s] ===== roots
+[  107.3 s] --- roots_gpu0: exit code 0
+batch 1, golden only {"requests": 128, "steps": 384, "seconds": 5.196247100830078, "prompt": {"count": 128, "roots_equal": 128, "tokens_equal": 128, "wrong": []}, "greedy": {"count": 8, "roots_equal": 8, "tokens_equal": 8, "wrong": []}}
+batch 1, mixed {"requests": 168, "steps": 1296, "seconds": 13.230337858200073, "prompt": {"count": 128, "roots_equal": 128, "tokens_equal": 128, "wrong": []}, "greedy": {"count": 8, "roots_equal": 8, "tokens_equal": 8, "wrong": []}, "other": {"count": 32, "roots_equal": 32, "tokens_equal": 32, "wrong": []}}
+batch 8, golden only {"requests": 128, "steps": 48, "seconds": 3.047060966491699, "prompt": {"count": 128, "roots_equal": 128, "tokens_equal": 128, "wrong": []}, "greedy": {"count": 8, "roots_equal": 8, "tokens_equal": 8, "wrong": []}}
+batch 8, mixed {"requests": 168, "steps": 206, "seconds": 5.209858655929565, "prompt": {"count": 128, "roots_equal": 128, "tokens_equal": 128, "wrong": []}, "greedy": {"count": 8, "roots_equal": 8, "tokens_equal": 8, "wrong": []}, "other": {"count": 32, "roots_equal": 32, "tokens_equal": 32, "wrong": []}}
+batch 32, golden only {"requests": 128, "steps": 36, "seconds": 3.755894184112549, "prompt": {"count": 128, "roots_equal": 128, "tokens_equal": 128, "wrong": []}, "greedy": {"count": 32, "roots_equal": 32, "tokens_equal": 32, "wrong": []}}
+batch 32, mixed {"requests": 168, "steps": 101, "seconds": 4.69657564163208, "prompt": {"count": 128, "roots_equal": 128, "tokens_equal": 128, "wrong": []}, "greedy": {"count": 8, "roots_equal": 8, "tokens_equal": 8, "wrong": []}, "other": {"count": 32, "roots_equal": 32, "tokens_equal": 32, "wrong": []}}
+bytes on the device 3373099776 launches 473355
+[  107.4 s] --- roots_gpu1: exit code 0
+batch 1, golden only {"requests": 128, "steps": 384, "seconds": 5.190530061721802, "prompt": {"count": 128, "roots_equal": 128, "tokens_equal": 128, "wrong": []}, "greedy": {"count": 8, "roots_equal": 8, "tokens_equal": 8, "wrong": []}}
+batch 1, mixed {"requests": 168, "steps": 1296, "seconds": 13.234335899353027, "prompt": {"count": 128, "roots_equal": 128, "tokens_equal": 128, "wrong": []}, "greedy": {"count": 8, "roots_equal": 8, "tokens_equal": 8, "wrong": []}, "other": {"count": 32, "roots_equal": 32, "tokens_equal": 32, "wrong": []}}
+batch 8, golden only {"requests": 128, "steps": 48, "seconds": 3.063175678253174, "prompt": {"count": 128, "roots_equal": 128, "tokens_equal": 128, "wrong": []}, "greedy": {"count": 8, "roots_equal": 8, "tokens_equal": 8, "wrong": []}}
+batch 8, mixed {"requests": 168, "steps": 206, "seconds": 5.219568967819214, "prompt": {"count": 128, "roots_equal": 128, "tokens_equal": 128, "wrong": []}, "greedy": {"count": 8, "roots_equal": 8, "tokens_equal": 8, "wrong": []}, "other": {"count": 32, "roots_equal": 32, "tokens_equal": 32, "wrong": []}}
+batch 32, golden only {"requests": 128, "steps": 36, "seconds": 3.767411470413208, "prompt": {"count": 128, "roots_equal": 128, "tokens_equal": 128, "wrong": []}, "greedy": {"count": 32, "roots_equal": 32, "tokens_equal": 32, "wrong": []}}
+batch 32, mixed {"requests": 168, "steps": 101, "seconds": 4.691871881484985, "prompt": {"count": 128, "roots_equal": 128, "tokens_equal": 128, "wrong": []}, "greedy": {"count": 8, "roots_equal": 8, "tokens_equal": 8, "wrong": []}, "other": {"count": 32, "roots_equal": 32, "tokens_equal": 32, "wrong": []}}
+bytes on the device 3373099776 launches 473355
+[  107.4 s] ===== tune
+[  363.3 s] --- tune: exit code 0
+start {"set": {"small": [1, 2, 4, 1, 4], "large": [2, 2, 4, 2, 5], "attn": 128, "chunk": 2048}, "P": 1.3568717619999973, "D": 2.7219233000000145, "J": 4.078795062000012, "smi": {"clock_mhz": [945.0, 1065.0, 1575.0], "mem_mhz": [5000.0, 5000.0, 5000.0], "power_w": [54.79, 68.25, 87.87], "temp_c": [65.0, 67.0, 70.0], "util": [99.0, 100.0, 100.0], "samples": 83}}
+decode, kernel {"kernel": [1, 2, 4, 1, 4], "ms_per_step": {"qkv": 2.7543, "o": 2.6613, "gu": 4.9696, "d": 8.523, "lm": 0.3596}}
+decode, kernel {"kernel": [1, 2, 4, 1, 5], "ms_per_step": {"qkv": 1.1332, "o": 1.2353, "gu": 3.4044, "d": 2.6258, "lm": 0.3524}}
+decode, kernel {"kernel": [1, 2, 2, 1, 5], "ms_per_step": {"qkv": 1.125, "o": 1.2338, "gu": 3.4443, "d": 2.6278, "lm": 0.353}}
+decode, kernel {"kernel": [2, 2, 4, 1, 5], "ms_per_step": {"qkv": 1.3635, "o": 1.5807, "gu": 3.8374, "d": 3.3441, "lm": 0.3801}}
+prefill, kernel {"kernel": [2, 2, 4, 2, 5], "ms": {"qkv": 131.3, "o": 123.46, "gu": 569.24, "d": 276.48}}
+prefill, kernel {"kernel": [2, 2, 4, 2, 4], "ms": {"qkv": 113.08, "o": 118.28, "gu": 485.81, "d": 250.37}}
+prefill, kernel {"kernel": [2, 2, 4, 2, 6], "ms": {"qkv": 120.85, "o": 116.1, "gu": 515.12, "d": 268.0}}
+prefill, kernel {"kernel": [2, 2, 4, 1, 5], "ms": {"qkv": 123.89, "o": 115.08, "gu": 527.39, "d": 262.24}}
+kernels chosen {"set": {"small": {"qkv": [1, 2, 2, 1, 5], "o": [1, 2, 2, 1, 5], "gu": [1, 2, 4, 1, 5], "d": [1, 2, 4, 1, 5], "lm": [1, 2, 4, 1, 5]}, "large": {"qkv": [2, 2, 4, 2, 4], "o": [2, 2, 4, 1, 5], "gu": [2, 2, 4, 2, 4], "d": [2, 2, 4, 2, 4], "lm": [2, 2, 4, 2, 5]}, "attn": 128, "chunk": 2048}, "P": 1.3442735485000128, "D": 1.56949012299998, "J": 2.913763671499993, "smi": {"clock_mhz": [705.0, 855.0, 1140.0], "mem_mhz": [5000.0, 5000.0, 5000.0], "power_w": [59.73, 67.79, 75.29], "temp_c": [78.0, 79.0, 79.0], "util": [100.0, 100.0, 100.0], "samples": 65}}
+attn = 256 {"P": 1.344368019000001, "D": 1.558199132999988, "J": 2.902567151999989, "smi": {"clock_mhz": [720.0, 855.0, 1125.0], "mem_mhz": [5000.0, 5000.0, 5000.0], "power_w": [57.64, 67.4, 72.79], "temp_c": [77.0, 78.0, 78.0], "util": [100.0, 100.0, 100.0], "samples": 65}}
+chunk = 1024 {"P": 1.3535555539999962, "D": 1.5451091200000064, "J": 2.8986646740000026, "smi": {"clock_mhz": [735.0, 840.0, 1125.0], "mem_mhz": [5000.0, 5000.0, 5000.0], "power_w": [59.9, 67.2, 71.27], "temp_c": [76.0, 76.0, 77.0], "util": [100.0, 100.0, 100.0], "samples": 65}}
+chunk = 3072 {"P": 1.3535453474999883, "D": 1.5460714685000312, "J": 2.8996168160000195, "smi": {"clock_mhz": [750.0, 870.0, 1125.0], "mem_mhz": [5000.0, 5000.0, 5000.0], "power_w": [60.57, 67.34, 71.27], "temp_c": [76.0, 77.0, 77.0], "util": [100.0, 100.0, 100.0], "samples": 65}}
+chunk = 4096 {"P": 1.3611120744999994, "D": 1.5445395845000007, "J": 2.905651659, "smi": {"clock_mhz": [735.0, 825.0, 1125.0], "mem_mhz": [5000.0, 5000.0, 5000.0], "power_w": [60.26, 67.83, 79.98], "temp_c": [77.0, 77.0, 78.0], "util": [97.0, 100.0, 100.0], "samples": 65}}
+chunk = 8192 {"P": 1.4709037805000378, "D": 1.5539149654999846, "J": 3.0248187460000224, "smi": {"clock_mhz": [660.0, 780.0, 1110.0], "mem_mhz": [5000.0, 5000.0, 5000.0], "power_w": [61.33, 68.24, 79.4], "temp_c": [77.0, 77.0, 78.0], "util": [97.0, 100.0, 100.0], "samples": 69}}
+chunk = 1048576 {"P": 1.5788298100000304, "D": 1.5561604664999606, "J": 3.134990276499991, "smi": {"clock_mhz": [585.0, 765.0, 1125.0], "mem_mhz": [5000.0, 5000.0, 5000.0], "power_w": [56.26, 67.5, 74.7], "temp_c": [77.0, 77.0, 78.0], "util": [97.0, 100.0, 100.0], "samples": 72}}
+chosen {"set": {"small": {"qkv": [1, 2, 2, 1, 5], "o": [1, 2, 2, 1, 5], "gu": [1, 2, 4, 1, 5], "d": [1, 2, 4, 1, 5], "lm": [1, 2, 4, 1, 5]}, "large": {"qkv": [2, 2, 4, 2, 4], "o": [2, 2, 4, 1, 5], "gu": [2, 2, 4, 2, 4], "d": [2, 2, 4, 2, 4], "lm": [2, 2, 4, 2, 5]}, "attn": 256, "chunk": 2048}, "P": 1.344368019000001, "D": 1.558199132999988, "J": 2.902567151999989, "smi": {"clock_mhz": [720.0, 855.0, 1125.0], "mem_mhz": [5000.0, 5000.0, 5000.0], "power_w": [57.64, 67.4, 72.79], "temp_c": [77.0, 78.0, 78.0], "util": [100.0, 100.0, 100.0], "samples": 65}}
+time split, prefill (ms) {"split": {"gemm_gu": 482.309, "gemm_d": 252.319, "attn": 232.539, "gemm_o": 122.358, "gemm_qkv": 114.166, "act": 57.445, "norm": 24.996, "rope": 19.514, "orow": 15.841, "leaf_o": 9.393, "leaf_kv": 3.609, "nodes": 2.09, "embed": 0.463, "hfcap": 0.387, "gemm_lm": 0.381, "argmax": 0.019}, "total": 1337.8}
+time split, decode (ms per step) {"split": {"gemm_gu": 3.5067, "gemm_d": 2.7644, "attn": 2.2777, "gemm_o": 1.3195, "gemm_qkv": 1.1615, "norm": 0.5473, "act": 0.442, "gemm_lm": 0.3543, "rope": 0.2952, "orow": 0.2832, "argmax": 0.013, "hfcap": 0.0116, "embed": 0.0109, "leaf_kv": 0.0002, "nodes": 0.0001, "leaf_o": -0.002}, "total": 12.986}
+configuration E0 {"P": 1.3292095620000168, "D": 1.5569481429999712, "J": 2.886157704999988, "smi": {"clock_mhz": [720.0, 855.0, 1110.0], "mem_mhz": [5000.0, 5000.0, 5000.0], "power_w": [61.69, 67.535, 71.87], "temp_c": [77.0, 77.0, 78.0], "util": [88.0, 100.0, 100.0], "samples": 64}}
+configuration E1 {"P": 1.3268372215, "D": 1.563197671499978, "J": 2.890034892999978, "smi": {"clock_mhz": [720.0, 855.0, 1125.0], "mem_mhz": [5000.0, 5000.0, 5000.0], "power_w": [57.74, 67.74000000000001, 82.82], "temp_c": [77.0, 77.0, 78.0], "util": [100.0, 100.0, 100.0], "samples": 64}}
+configuration E2 {"P": 1.3388240360000054, "D": 1.5660498075000078, "J": 2.904873843500013, "smi": {"clock_mhz": [735.0, 855.0, 1140.0], "mem_mhz": [5000.0, 5000.0, 5000.0], "power_w": [57.74, 67.04, 72.15], "temp_c": [77.0, 77.0, 78.0], "util": [97.0, 100.0, 100.0], "samples": 65}}
+[  363.3 s] ===== vllm
+vllm 0.18.1 installed in 85 s
+0.18.1 {"mnbt": 8192} RuntimeError('worker ended with exit code 1')
+0.18.1 {"mnbt": 8192, "backend": "FLASHINFER"} RuntimeError('worker ended with exit code 1')
+0.18.1 {} RuntimeError('worker ended with exit code 1')
+vllm 0.35.0 installed in 60 s
+0.35.0 {"mnbt": 8192} {'P': 1.0308, 'D': 2.5535, 'J': 3.5843}
+0.35.0 {"mnbt": 8192, "eager": true} {'P': 1.1522, 'D': 4.8106, 'J': 5.9628}
+vllm 0.11.2 installed in 35 s
+0.11.2 {"mnbt": 8192, "backend": "XFORMERS"} RuntimeError('worker ended with exit code 1')
+0.11.2 {"mnbt": 8192, "backend": "FLASHINFER"} RuntimeError('worker ended with exit code 1')
+0.11.2 {"mnbt": 8192, "backend": "FLASHINFER", "cuda_home": "/tmp/ivl/tk"} RuntimeError('worker ended with exit code 1')
+0.11.2 {"mnbt": 8192, "backend": "XFORMERS", "async": true} RuntimeError('worker ended with exit code 1')
+fastest whole job: 0.35.0 {"mnbt": 8192} {'P': 1.0308, 'D': 2.5535, 'J': 3.5843} first tokens equal to the integer model's: [30, 30]
+GPU-busy {"P": {"busy": {"sum": 1.02409172, "union": 1.0241252353515624, "kernels": 486, "copies": 74}, "wall_under_profiler": 1.0596279779999804}, "J": {"busy": {"sum": 3.659523007, "union": 3.66365731640625, "kernels": 33637, "copies": 3376}, "wall_under_profiler": 3.706416671999932}}
+[ 1308.9 s] ===== final
+preliminary exact settings {"small": {"qkv": [1, 2, 2, 1, 5], "o": [1, 2, 2, 1, 5], "gu": [1, 2, 4, 1, 5], "d": [1, 2, 4, 1, 5], "lm": [1, 2, 4, 1, 5]}, "large": {"qkv": [2, 2, 4, 2, 4], "o": [2, 2, 4, 1, 5], "gu": [2, 2, 4, 2, 4], "d": [2, 2, 4, 2, 4], "lm": [2, 2, 4, 2, 5]}, "attn": 256, "chunk": 2048} baseline 0.35.0 {"mnbt": 8192}
+gpu 0 block 0: exact E2 P 1.3334 J 2.8842   vLLM P 1.1567 J 3.8475
+gpu 0 block 1: exact E2 P 1.3421 J 2.8899   vLLM P 1.1525 J 3.8504
+vLLM GPU-busy {"P": {"busy": {"sum": 1.129625517, "union": 1.1296598779296874, "kernels": 486, "copies": 74}, "wall_under_profiler": 1.1614461229999051}, "J": {"busy": {"sum": 3.869559092, "union": 3.8737803330078124, "kernels": 33637, "copies": 3376}, "wall_under_profiler": 3.9174035250000543}}
+gpu 1 block 0: exact E2 P 1.2918 J 2.7920   vLLM P 1.0907 J 3.7574
+gpu 1 block 1: exact E2 P 1.3668 J 2.9080   vLLM P 1.1553 J 3.8888
+vLLM GPU-busy {"P": {"busy": {"sum": 1.129507987, "union": 1.1295416728515624, "kernels": 486, "copies": 74}, "wall_under_profiler": 1.1571616839999024}, "J": {"busy": {"sum": 3.908698183, "union": 3.9131922265625, "kernels": 33637, "copies": 3376}, "wall_under_profiler": 3.9605732780000835}}
+[ 1896.3 s] ===== blas

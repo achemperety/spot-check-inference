@@ -1,0 +1,68 @@
+{
+ "steps": [
+  "env",
+  "build",
+  "model",
+  "kernels",
+  "roots",
+  "limits",
+  "before",
+  "tune",
+  "vllm"
+ ],
+ "args": {
+  "before": [
+   "--n",
+   "4",
+   "--configs",
+   "E2",
+   "--profile",
+   "--sweep",
+   "[{\"small\": {\"qkv\": [1,2,2,1,5], \"o\": [1,2,2,1,5], \"gu\": [1,2,4,1,5], \"d\": [1,2,4,1,5], \"lm\": [1,2,4,1,5]}, \"large\": {\"qkv\": [2,2,4,2,4], \"o\": [2,2,4,1,5], \"gu\": [2,2,4,2,4], \"d\": [2,2,4,2,4], \"lm\": [2,2,4,2,5]}, \"attn\": 256, \"chunk\": 2048}]"
+  ],
+  "vllm": {
+   "n": 3,
+   "versions": [
+    [
+     "0.18.1",
+     [
+      {
+       "mnbt": 8192,
+       "backend": "FLASHINFER"
+      },
+      {
+       "backend": "FLASHINFER"
+      },
+      {
+       "mnbt": 8192,
+       "backend": "TRITON_ATTN"
+      }
+     ]
+    ],
+    [
+     "0.11.2",
+     [
+      {
+       "mnbt": 8192,
+       "backend": "FLASHINFER"
+      },
+      {
+       "mnbt": 8192,
+       "backend": "FLASHINFER",
+       "async": true
+      }
+     ]
+    ],
+    [
+     "0.35.0",
+     [
+      {
+       "mnbt": 8192
+      },
+      {}
+     ]
+    ]
+   ]
+  }
+ }
+}

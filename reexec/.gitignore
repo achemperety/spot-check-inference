@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.so
+*.o
+.pytest_cache/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+data/
+*.imodel
+*.npz
+gpu/*.so

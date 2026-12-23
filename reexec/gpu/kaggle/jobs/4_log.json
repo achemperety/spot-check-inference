@@ -1,0 +1,61 @@
+{
+ "steps": [
+  "env",
+  "build",
+  "model",
+  "roots",
+  "blas",
+  "speed",
+  "cpuhash"
+ ],
+ "args": {
+  "builds": {
+   "kv0": "-DKVPACK=0"
+  },
+  "speed": [
+   [
+    "1_library_loads",
+    "kv0",
+    [
+     "--n",
+     "5",
+     "--profile",
+     "--configs",
+     "E0",
+     "E2",
+     "--sweep",
+     "[{\"small\": [1, 2, 4, 1, 0], \"large\": [2, 2, 4, 2, 1]}]"
+    ]
+   ],
+   [
+    "2_cached_loads",
+    "kv0",
+    [
+     "--n",
+     "5",
+     "--profile",
+     "--configs",
+     "E0",
+     "E2",
+     "--sweep",
+     "[{}]"
+    ]
+   ],
+   [
+    "3_packed_cache",
+    "",
+    [
+     "--n",
+     "5",
+     "--profile",
+     "--configs",
+     "E0",
+     "E1",
+     "E2",
+     "--sweep",
+     "[{}]"
+    ]
+   ]
+  ]
+ }
+}

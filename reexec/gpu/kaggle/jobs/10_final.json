@@ -1,0 +1,26 @@
+{
+ "steps": [
+  "env",
+  "build",
+  "model",
+  "kernels",
+  "roots",
+  "roots_int8",
+  "final"
+ ],
+ "args": {
+  "final": {
+   "version": "0.18.1",
+   "variant": {
+    "mnbt": 8192,
+    "backend": "FLASHINFER"
+   },
+   "n": 10,
+   "gpus": [
+    0,
+    1
+   ],
+   "label": "final"
+  }
+ }
+}

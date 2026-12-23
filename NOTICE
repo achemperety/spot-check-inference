@@ -1,0 +1,33 @@
+spot-check-inference
+Copyright (c) 2026 Ruslan Baiandin
+
+The code and text of this repository are under the MIT License (LICENSE), except for the parts listed below. Each part keeps its
+own licence files and SPDX headers. reexec/LICENSE and zk/third_party/intllm-verify/LICENSE are the MIT licences of the prototype
+that became reexec/; zk/ carries an unchanged copy of the parts it builds on.
+
+1. forge-std: reexec/contracts/lib/forge-std/
+   MIT or Apache-2.0, at your choice (LICENSE-MIT, LICENSE-APACHE in that directory). Release v1.18.0, unmodified.
+
+2. ERC-8535 reference files: reexec/contracts/src/erc8535/ and zk/contracts/src/erc8535/
+   CC0-1.0, as stated in each file. Copied unmodified from https://github.com/achemperety/exactzk-zk-inference-escrow
+   at commit 1d7e6a3.
+
+3. integer-llm-fidelity: reexec/third_party/integer-llm-fidelity/ and
+   zk/third_party/intllm-verify/third_party/integer-llm-fidelity/
+   Copyright (c) 2026 achemperety. From https://github.com/achemperety/integer-llm-fidelity at commit ba71df9.
+   Code: MIT. Text and results (reference_tokens.json): CC BY 4.0.
+   prompts_e1.json also contains excerpts of the CPython standard library (Python Software Foundation License Version 2,
+   Copyright (c) 2001 Python Software Foundation; All Rights Reserved) and of public-domain books from Project Gutenberg.
+   Details and changes made: the NOTICE file in each of the two directories. Licence texts: LICENSE and LICENSES/ there.
+
+4. TinyLlama/TinyLlama-1.1B-Chat-v1.0
+   Apache-2.0, as stated on https://huggingface.co/TinyLlama/TinyLlama-1.1B-Chat-v1.0. The model is not redistributed here. Result
+   files contain tokens, hashes and proofs computed with an integer version of it.
+
+5. zk/data/tiny/tiny.imodel and tiny_w4.imodel
+   Own work, no trained weights. zk/tools/random_model.py draws the weights from numpy's default_rng(11) (2 layers, width 256,
+   vocabulary 1,000) and calibrates them on token ids from default_rng(5). The two files hold the same weights quantised by the
+   recipe C_pt_rms, the second with 4-bit weights. This command, run in zk/, writes both files again, byte for byte:
+       python3 tools/random_model.py tiny 1000 256 704 2 4 2 OUTDIR w4
+
+Other projects named in the reports (Sable, FlashProve, vLLM) were run or cited for comparison. None of their code is included.

@@ -1,0 +1,74 @@
+{
+ "steps": [
+  "env",
+  "build",
+  "model",
+  "roots",
+  "tune",
+  "vllm",
+  "final",
+  "blas",
+  "cpuhash"
+ ],
+ "args": {
+  "vllm": {
+   "n": 3,
+   "versions": [
+    [
+     "0.18.1",
+     [
+      {
+       "mnbt": 8192
+      },
+      {
+       "mnbt": 8192,
+       "backend": "FLASHINFER"
+      },
+      {}
+     ]
+    ],
+    [
+     "0.35.0",
+     [
+      {
+       "mnbt": 8192
+      },
+      {
+       "mnbt": 8192,
+       "eager": true
+      }
+     ]
+    ],
+    [
+     "0.11.2",
+     [
+      {
+       "mnbt": 8192,
+       "backend": "XFORMERS"
+      },
+      {
+       "mnbt": 8192,
+       "backend": "FLASHINFER"
+      },
+      {
+       "mnbt": 8192,
+       "backend": "FLASHINFER",
+       "cuda_home": "/tmp/ivl/tk"
+      },
+      {
+       "mnbt": 8192,
+       "backend": "XFORMERS",
+       "async": true
+      }
+     ]
+    ]
+   ]
+  },
+  "final": {
+   "set": "auto",
+   "version": "auto",
+   "n": 5,
+   "label": "preliminary"
+  }
+ }
+}

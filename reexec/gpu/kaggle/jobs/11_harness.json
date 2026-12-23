@@ -1,0 +1,4 @@
+{
+ "steps": ["env", "build", "model", "harness"],
+ "args": {"harness": {"version": "0.18.1", "variant": {"mnbt": 8192, "backend": "FLASHINFER"}, "n": 2}}
+}

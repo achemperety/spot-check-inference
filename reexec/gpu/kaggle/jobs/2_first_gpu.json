@@ -1,0 +1,72 @@
+{
+ "steps": [
+  "env",
+  "build",
+  "model",
+  "kernels",
+  "roots",
+  "blas",
+  "cpuhash",
+  "speed"
+ ],
+ "args": {
+  "builds": {
+   "kv0": "-DKVPACK=0"
+  },
+  "speed": [
+   [
+    "first",
+    "kv0",
+    [
+     "--n",
+     "3",
+     "--profile",
+     "--configs",
+     "E0",
+     "E2",
+     "--sweep",
+     "[{\"small\": [1, 2, 4, 1, 0], \"large\": [2, 2, 4, 2, 1]}, {}]"
+    ]
+   ],
+   [
+    "kvpack",
+    "",
+    [
+     "--n",
+     "3",
+     "--profile",
+     "--configs",
+     "E0",
+     "E1",
+     "E2",
+     "--sweep",
+     "[{}]"
+    ]
+   ],
+   [
+    "decode",
+    "",
+    [
+     "--n",
+     "3",
+     "--configs",
+     "E2",
+     "--sweep",
+     "[{\"small\": [1, 2, 4, 1, 5]}, {\"small\": [1, 2, 2, 1, 5]}, {\"small\": [2, 2, 4, 1, 5]}, {\"attn\": 256}]"
+    ]
+   ],
+   [
+    "prefill",
+    "",
+    [
+     "--n",
+     "3",
+     "--configs",
+     "E2",
+     "--sweep",
+     "[{\"large\": [2, 2, 4, 2, 4]}, {\"large\": [2, 2, 4, 2, 6]}, {\"chunk\": 1024}, {\"chunk\": 4096}, {\"chunk\": 100000}]"
+    ]
+   ]
+  ]
+ }
+}
