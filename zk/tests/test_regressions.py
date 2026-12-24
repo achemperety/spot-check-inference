@@ -320,8 +320,7 @@ def test_no_honest_proof_is_called_invalid(shape_contract, spot, tmp_path, tiny_
     wrong = [f"{name}: {r[1]}" for name, r in got.items() if r[1] != "Unverifiable"]
     assert not wrong, "ERC-8535 status of an honest proof under a key that breaks a condition: " + "; ".join(wrong)
     assert all(r[3] == "revert Unsupported" for r in got.values()), got
-    k = key_of("tiny0", mf=3)                                             # mf >= 4: the native verifier takes the key, but this prover cannot make the proof
-    assert native_takes(k) and shape_image(shape_contract, k) is None
+    assert shape_image(shape_contract, key_of("tiny0", mf=3)) is None     # mf >= 4: without a proof, because prover and native verifier refuse the key as well (defect 9)
     rng = np.random.default_rng(394)                                      # five keys with fu = 9, 11, 13, 15, widths 256 and 512, both contexts, lc - ub = 5, 6, 7, 8, kvu = 1, 2, 4, 8
     for i in range(5):
         k = draw(rng)
@@ -497,3 +496,16 @@ def test_lengths_that_the_library_cannot_see():
                (roots * 2, ns, cols, proof, uses), (roots, [n + (1 << 32)], cols, proof, uses), (roots, ns, [(rq, t, tok + (1 << 32), nxt, out)], proof, uses), (roots, ns, [(rq, t, tok, nxt)], proof, uses), (roots, ns, [], proof, uses),
                (roots, ns, cols, b"", uses), (roots, ns, cols, proof[:-1], uses)):
         assert ver.verify(*st) is False, st[:3]
+
+
+# ---------------------------------------------------------------- defect 9: a last vector too short for the prover
+def test_a_last_vector_of_fewer_than_16_elements_is_refused(tiny_path):
+    """The inner levels end with a vector of 2^mf elements, and the prover encodes and folds 16 at a time. With mf < 4 it wrote past the end of its arrays
+    and crashed. The contract refused such keys; prover and native verifier took them."""
+    for name in ("tiny0", "real0"):
+        assert [mf for mf in range(-1, 7) if native_takes(key_of(name, mf=mf))] == [4, 5, 6], name
+    m = sz.load_model(tiny_path)
+    for mf in range(4):
+        with pytest.raises(ValueError):
+            sz.Prover(m, "tiny", T=64, mf=mf)
+    sz.lib().sz_free(sz.vp(sz.Prover(m, "tiny", T=64, mf=4).h))

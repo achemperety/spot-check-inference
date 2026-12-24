@@ -101,7 +101,7 @@ library Shape {
             //   m1 >= ub + 3      a row of a request has at least 8 units, the least that F.eqSplit takes (SpotAlgebra._matrices)
             //   mf >= 4           the last vector has at least 16 elements (SpotAdapter._last)
             //   kf <= mf + 1      no inner level is shorter than the step that folds it (SpotAdapter._levels)
-            // The last condition is one of Pub::relations too: a key-value head serves H / KV heads (KV >= 1 is checked above).
+            // The native verifier asks for mf >= 4 as well, and for the last condition: a key-value head serves H / KV heads (KV >= 1 is checked above).
             if (s.du != 4 || s.fu < 9 || L < 2 || (L * s.au) % 8 != 0
                 || s.lc - s.ub - 5 > 3 || s.m1 < s.ub + 3 || s.mf < 4 || s.kf > s.mf + 1 || s.H % s.KV != 0) revert Unsupported();
         }

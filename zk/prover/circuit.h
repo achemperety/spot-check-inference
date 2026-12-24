@@ -33,14 +33,14 @@ struct Pub {                                                             // publ
     // The integers of a key in the order in which it is stored and hashed, each with the range that this code can work with. A verifier gets them from the
     // provider: `ranges` and `relations` look at them before the first shift, division, product or allocation. The upper ends leave room above every model
     // measured or extrapolated here, and keep each number that `derive`, `Layout` and `Tiles` compute for one column within 31 bits. lnw above 24 is for sizes
-    // only (key false in `derive`).
+    // only (key false in `derive`). mf >= 4: the prover encodes and folds 16 elements at a time, and with a shorter last vector it wrote past its arrays.
     struct Int { const char *name; int Pub::*at; int lo, hi; };
     static constexpr int NI = 36;
     static const Int *ints() {
         static const Int t[NI] = {{"ub", &Pub::ub, 6, 14}, {"L", &Pub::L, 1, 128}, {"d", &Pub::d, 64, 1 << 14}, {"f", &Pub::f, 64, 1 << 16}, {"H", &Pub::H, 1, 256}, {"KV", &Pub::KV, 1, 256}, {"V", &Pub::V, 1, 1 << 20}, {"T", &Pub::T, 2, 1 << 13},
             {"kP", &Pub::kP, 1, 14}, {"kN", &Pub::kN, 1, 14}, {"xtmax", &Pub::xtmax, 1, 507}, {"bos", &Pub::bos, 0, 1 << 20}, {"lc", &Pub::lc, 6, 24}, {"ln", &Pub::ln, 6, 24}, {"padU", &Pub::padU, 1, 1 << 18},
             {"maxD", &Pub::maxD, 1, 1 << 12}, {"mD", &Pub::mD, 1, 1 << 12}, {"exD", &Pub::exD, 0, 18}, {"qD", &Pub::qD, 1, 1 << 12}, {"qs", &Pub::qs, 1, 1 << 12}, {"qw", &Pub::qw, 1, 1 << 12}, {"qi", &Pub::qi, 1, 1 << 12},
-            {"gs", &Pub::gs, 0, 64}, {"gi", &Pub::gi, 0, 64}, {"ga", &Pub::ga, 0, 64}, {"m1", &Pub::m1, 6, 24}, {"kf", &Pub::kf, 1, 10}, {"li", &Pub::li, 0, 18}, {"mf", &Pub::mf, 0, 16}, {"Tw", &Pub::Tw, 2, 1 << 13},
+            {"gs", &Pub::gs, 0, 64}, {"gi", &Pub::gi, 0, 64}, {"ga", &Pub::ga, 0, 64}, {"m1", &Pub::m1, 6, 24}, {"kf", &Pub::kf, 1, 10}, {"li", &Pub::li, 0, 18}, {"mf", &Pub::mf, 4, 16}, {"Tw", &Pub::Tw, 2, 1 << 13},
             {"lnw", &Pub::lnw, 6, 40}, {"padw", &Pub::padw, 0, 1 << 24}, {"jw", &Pub::jw, 0, 8}, {"qr", &Pub::qr, 1, 1 << 12}, {"padD", &Pub::padD, 1, 1 << 18}, {"al", &Pub::al, 1, 64}};
         return t;
     }
