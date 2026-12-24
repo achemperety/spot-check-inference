@@ -92,6 +92,17 @@ library Shape {
             // As Pub::derive in prover/circuit.h (PROTOCOL.md 7.3). The sum of d squares below 2^18 must stay below p - 2^(2 SR), or two entries of T_Q take the same
             // sum: that refuses d = 4096 at T = 512 and every d >= 8192. Two limbs of SR bits must stay below p: 2^32 > p = 2130706433 refuses SR >= 16, T >= 1024
             if ((s.d << 18) + (1 << (2 * s.SR)) > F.P) revert Unsupported();
+            // What the other contracts take for granted and the native verifier does not need: with any other key they would call an honest proof false (PROTOCOL.md 10).
+            //   du = 4            the runs of claim 21 start 2 du units apart and must agree modulo 8 (SpotAlgebra2._stage2), so du >= 4; du = 8 does not go with the next line
+            //   9 <= fu <= 16     one layer to a unit in the MLP's unit vectors (_selections). So a layer has 21 to 28 units, padded to 32: entry l of the upper table (_stage2, _tiles)
+            //   L >= 2            array 8 of stage 2 has L fu > 16 units, so that its table has two halves (_layers8); lookups LP2, LP3 have 32 units or more and start at a multiple of 32 (_projectionWeights)
+            //   L au = 0 mod 8    attention in blocks of 8 units (_heads)
+            //   lc - ub = 5 .. 8  a row has 1 to 8 blocks of 32 units (SpotAlgebra._matrices); below 5 the difference in the test wraps around
+            //   m1 >= ub + 3      a row of a request has at least 8 units, the least that F.eqSplit takes (SpotAlgebra._matrices)
+            //   mf >= 4           the last vector has at least 16 elements (SpotAdapter._last)
+            //   kf <= mf + 1      no inner level is shorter than the step that folds it (SpotAdapter._levels)
+            if (s.du != 4 || s.fu < 9 || L < 2 || (L * s.au) % 8 != 0) revert Unsupported();
+            if (s.lc - s.ub - 5 > 3 || s.m1 < s.ub + 3 || s.mf < 4 || s.kf > s.mf + 1) revert Unsupported();
         }
     }
 

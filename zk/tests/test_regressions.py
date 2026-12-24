@@ -240,3 +240,88 @@ print("rows", int(np.abs(tr.HF).sum()))
              if "binding file" in ln and (("libivl.so [0] to" in ln and "libspot.so [0]:" in ln) or ("libspot.so [0] to" in ln and "libivl.so [0]:" in ln))]
     assert not names, "bound across the two libraries: " + " ".join(sorted(set(names)))
     assert "libivl.so [0] to" in r.stderr and "libspot.so [0] to" in r.stderr           # the loader did report bindings of both
+
+
+# ---------------------------------------------------------------- defect 6: keys for which the contracts called honest proofs Invalid
+# What the contracts take for granted (Shape.read; PROTOCOL.md 10), and for each condition a model or a key that breaks it. At 9b9f7ac the native
+# verifier accepts an honest proof under every one of these keys, and ERC-8535 reports it as Invalid.
+TINY = dict(D=256, u=64, fu=11, L=2, KV=2, T=64)
+BREAKS = {"fu >= 9": dict(TINY, fu=7), "du = 4, here 2": dict(TINY, u=128, T=128), "du = 4, here 8": dict(TINY, D=512, fu=9), "L >= 2": dict(TINY, D=512, u=128, L=1, T=128),
+          "L au a multiple of 8": dict(TINY, L=3), "lc - ub >= 5": dict(TINY, lc=10, m1=9), "lc - ub <= 8": dict(TINY, lc=15, m1=11), "m1 >= ub + 3": dict(TINY, D=512, u=128, KV=1, m1=9, padD=2),
+          "kf <= mf + 1": dict(TINY, m1=11, mf=4, kf=6)}
+STATUS = ["Unverifiable", "Valid", "Invalid"]
+
+
+@pytest.fixture(scope="module")
+def spot(shape_contract):
+    from spotzk import chain
+    return chain.Spot(shape_contract[0])
+
+
+def draw(rng):
+    """A key that Shape.read lets through: the shape of the model and the integers of the protocol at random."""
+    pick = lambda *a: a[rng.integers(len(a))]  # noqa: E731
+    u = pick(64, 128)
+    ub, T = u.bit_length() - 1, pick(*[t for t in (64, 128) if t <= u])
+    L, kvu = pick(2, 4, 6) if T == 64 else pick(2, 3, 5), pick(1, 2, 4) if u == 128 else pick(2, 4, 8)
+    row = (4 * L * kvu + 3).bit_length()                                  # rows of the request, 2^row units, hold at least 4 positions and 4 random units
+    hb, mf = pick(*range(max(5, row), 9)), pick(4, 5, 6, 7)               # main rows: 2^hb units
+    return dict(D=4 * u, u=u, fu=pick(9, 11, 13, 15), L=L, KV=kvu * u // 128, T=T, V=pick(100, 1000, 3000), lc=ub + hb, m1=ub + pick(*range(max(3, row), hb + 1)),
+                mf=mf, kf=pick(*range(1, mf + 2)), li=pick(2, 3, 4), exD=pick(1, 2, 3), kN=pick(9, 10, 11))
+
+
+def one_request(spot, k, seed, tmp, tiny_path):
+    """A request from beginning to end under key k: served, committed, one position drawn by SpotCheck, proven, checked through registry, ProofCheck and
+    adapter. Returns the native verdict and the ERC-8535 status, then native and adapter's verdict on the same proof with another next token."""
+    import random_model
+    from spotzk import chain
+    ub, V = k["u"].bit_length() - 1, k.get("V", 1000)
+    path = tiny_path
+    if [k[i] for i in TINY if i != "T"] + [V] != [TINY[i] for i in TINY if i != "T"] + [1000]:
+        path = random_model.make("m", V, k["D"], k["u"] * k["fu"], k["L"], k["D"] // 64, k["KV"], str(tmp))
+    m = sz.load_model(path)
+    assert m.hdr["cfg"]["had_block"] == k["u"]
+    over = dict(lc=ub + 6, m1=ub + 4, padD=4, lnw=18, qs=60, qD=60, qw=10, qi=30, gs=4, gi=4, ga=4)
+    over.update({i: v for i, v in k.items() if i in ("lc", "m1", "mf", "kf", "li", "exD", "kN", "padD")})
+    pr = sz.Prover(m, "tiny", T=k["T"], al=8, ln=over["lc"] + 2, **over)
+    pr.make_weights(str(tmp / "w"))
+    pr.load_weights(str(tmp / "w"))
+    prompt = np.random.default_rng(seed).integers(3, V, size=24).astype(np.int32)
+    prompt[0] = 1
+    s = pt.serve(m, prompt, 32, k["T"])
+    pub, root, tok, secret, ch = pr.public(), pr.commit(s.rq), pt.u32(*s.tokens), pt.keccak(b"client" + pt.u32(seed)), spot.ch
+    tree = chain.rotary_tree(pub)
+    e, vid = spot.register(pub, tree)
+    f = ch.deploy("SpotCheck", spot.registry.address, vid).functions
+    commit = f.commit(bytes(32), pt.keccak(secret), root, pt.keccak(tok), s.n, s.plen, 1)
+    cid = commit.call({"from": ch.acc[1]})
+    ch.send(commit, ch.acc[1])
+    ch.send(f.open(cid, secret), ch.acc[2])
+    col = s.column(f.positions(cid).call()[0])
+    other = (*col[:3], (col[3] + 1) % V, col[4])
+    proof, roots = pr.prove([s.rq], [col])
+    assert roots == [root]
+    ver, pack = sz.Verifier(pub), lambda c: chain.pack(pub, root, s.n, 0, c, proof, tree)
+    status = f.prove(cid, 0, 0, tok, e, (spot.adapter.address, spot.target.address, 100_000_000), pack(col)[2]).call({"from": ch.acc[1], "gas": 150_000_000})
+    got = ver.verify(roots, [s.n], [col], proof, [0]), STATUS[status], ver.verify(roots, [s.n], [other], proof, [0]), spot.verify(pt.keccak(chain.key(pub, tree)), *pack(other))
+    sz.lib().sz_vfree(sz.vp(ver.h))
+    sz.lib().sz_free(sz.vp(pr.h))
+    shutil.rmtree(tmp / "w")                                              # 70 to 140 MB
+    return got
+
+
+def test_no_honest_proof_is_called_invalid(shape_contract, spot, tmp_path, tiny_path):
+    """The search behind the rule of Shape.read, in small, with fixed seeds: one key for every condition, broken, then keys that meet them all. For the
+    first the contracts have to say that they cannot decide, for the others exactly what the native verifier says."""
+    shipped_keys_as_before(shape_contract)
+    got = {name: one_request(spot, k, i, tmp_path / f"b{i}", tiny_path) for i, (name, k) in enumerate(BREAKS.items())}
+    assert all(r[0] and not r[2] for r in got.values()), got              # the native verifier takes the honest proof and not the other one
+    wrong = [f"{name}: {r[1]}" for name, r in got.items() if r[1] != "Unverifiable"]
+    assert not wrong, "ERC-8535 status of an honest proof under a key that breaks a condition: " + "; ".join(wrong)
+    assert all(r[3] == "revert Unsupported" for r in got.values()), got
+    k = key_of("tiny0", mf=3)                                             # mf >= 4: the native verifier takes the key, but this prover cannot make the proof
+    assert native_takes(k) and shape_image(shape_contract, k) is None
+    rng = np.random.default_rng(394)                                      # five keys with fu = 9, 11, 13, 15, widths 256 and 512, both contexts, lc - ub = 5, 6, 7, 8, kvu = 1, 2, 4, 8
+    for i in range(5):
+        k = draw(rng)
+        assert one_request(spot, k, i, tmp_path / f"a{i}", tiny_path) == (True, "Valid", False, False), k
