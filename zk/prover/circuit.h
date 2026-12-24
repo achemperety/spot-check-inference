@@ -30,15 +30,40 @@ struct Pub {                                                             // publ
     std::vector<int> a, srq, srk, sidx;                                   // static shifts: residual (2L), rotary q and k (L), softmax index (L)
     // derived
     int u, M, du, fu, kvu, pu, Vu, au, mu, SR, kp, nA, NC, KZ, lT, lH, hh, e1, e1p, lhu;
+    // The integers of a key in the order in which it is stored and hashed, each with the range that this code can work with. A verifier gets them from the
+    // provider: `ranges` and `relations` look at them before the first shift, division, product or allocation. The upper ends leave room above every model
+    // measured or extrapolated here, and keep each number that `derive`, `Layout` and `Tiles` compute for one column within 31 bits. lnw above 24 is for sizes
+    // only (key false in `derive`).
+    struct Int { const char *name; int Pub::*at; int lo, hi; };
+    static constexpr int NI = 36;
+    static const Int *ints() {
+        static const Int t[NI] = {{"ub", &Pub::ub, 6, 14}, {"L", &Pub::L, 1, 128}, {"d", &Pub::d, 64, 1 << 14}, {"f", &Pub::f, 64, 1 << 16}, {"H", &Pub::H, 1, 256}, {"KV", &Pub::KV, 1, 256}, {"V", &Pub::V, 1, 1 << 20}, {"T", &Pub::T, 2, 1 << 13},
+            {"kP", &Pub::kP, 1, 14}, {"kN", &Pub::kN, 1, 14}, {"xtmax", &Pub::xtmax, 1, 507}, {"bos", &Pub::bos, 0, 1 << 20}, {"lc", &Pub::lc, 6, 24}, {"ln", &Pub::ln, 6, 24}, {"padU", &Pub::padU, 1, 1 << 18},
+            {"maxD", &Pub::maxD, 1, 1 << 12}, {"mD", &Pub::mD, 1, 1 << 12}, {"exD", &Pub::exD, 0, 18}, {"qD", &Pub::qD, 1, 1 << 12}, {"qs", &Pub::qs, 1, 1 << 12}, {"qw", &Pub::qw, 1, 1 << 12}, {"qi", &Pub::qi, 1, 1 << 12},
+            {"gs", &Pub::gs, 0, 64}, {"gi", &Pub::gi, 0, 64}, {"ga", &Pub::ga, 0, 64}, {"m1", &Pub::m1, 6, 24}, {"kf", &Pub::kf, 1, 10}, {"li", &Pub::li, 0, 18}, {"mf", &Pub::mf, 0, 16}, {"Tw", &Pub::Tw, 2, 1 << 13},
+            {"lnw", &Pub::lnw, 6, 40}, {"padw", &Pub::padw, 0, 1 << 24}, {"jw", &Pub::jw, 0, 8}, {"qr", &Pub::qr, 1, 1 << 12}, {"padD", &Pub::padD, 1, 1 << 18}, {"al", &Pub::al, 1, 64}};
+        return t;
+    }
+    static void refuse(const std::string &s) { throw std::runtime_error("unsupported key: " + s); }
+    void ranges() const { for (int i = 0; i < NI; i++) { const Int &k = ints()[i]; if (this->*k.at < k.lo || this->*k.at > k.hi) refuse(k.name + (" = " + std::to_string(this->*k.at))); } }
+    void relations(bool key) const {                                      // what the integers must have to do with each other, in 64 bits; sizes that need the layout: `key_sizes` in commit.h
+        const i64 U = (i64)1 << ub; auto two = [](i64 x) { return x > 0 && !(x & (x - 1)); };
+        if ((i64)a.size() != 2 * (i64)L || (i64)srq.size() != L || (i64)srk.size() != L || (i64)sidx.size() != L) refuse("static shifts");
+        if ((i64)H * 64 != d || d % U || !two(d / U) || f % U || H % KV || (i64)KV * 128 % U) refuse("shape of the model");
+        if (!two(T) || !two(Tw) || T > Tw || (i64)H * T % U) refuse("context");
+        if (bos >= V) refuse("first token");
+        if (m1 < ub || lc < m1 || lc - m1 > 10 || ln < lc || (key && lnw > 24) || m1 + li > 24) refuse("lengths of the codes");
+        if (((i64)1 << (lc - ub)) - padU < 1 || (((i64)1 << (lc - ub)) - padU) % al || padw % U) refuse("row width");
+        if (padU * U < (i64)qs + 16 /* Arg::NM */ || padD * U < (i64)mD * qD) refuse("too little padding for the queries");
+    }
     void derive(bool key = true) {                                       // key false: a copy at the capacity of the stored tables, which no proof uses
+        ranges(); relations(key);
         u = 1 << ub; M = 2 * L + 1; du = d / u; fu = f / u; kvu = 2 * KV * 64 / u; pu = du + kvu + 2 * fu; Vu = (V + u - 1) / u; lT = clog2((u64)T); lH = clog2((u64)H);
         au = H * T / u; mu = (M + u - 1) / u; SR = std::max(14, 13 + lT - 7); kp = 13 + lT - SR; NC = 22 - kP; KZ = 10; hh = H / KV; e1 = 2 * d / 32; e1p = 2 * (u / 32) << clog2((u64)fu); lhu = (L * H + u - 1) / u;
         nA = 0; for (int x : a) nA += x > 0;
         // ranges that keep every rounding step unique modulo p (PROTOCOL.md, section 7.3): residual shifts, rotary shifts, softmax index, truncated residual
         for (int x : a) if (x > 10 || x < -20) throw std::runtime_error("unsupported shape");
         for (int l = 0; l < (int)srq.size(); l++) if (srq[(size_t)l] < 0 || srq[(size_t)l] > 17 || srk[(size_t)l] < 0 || srk[(size_t)l] > 17 || sidx[(size_t)l] < 5 || sidx[(size_t)l] > 11) throw std::runtime_error("unsupported shape");
-        if (xtmax > 507 || xtmax < 1 || kN < 1 || kN > 14 || kP < 1 || kP > 14) throw std::runtime_error("unsupported shape");
-        if (d % u || f % u || (2 * KV * 64) % u || H * 64 != d || (H * T) % u || T != 1 << lT || (int)a.size() != 2 * L || du != (1 << clog2((u64)du))) throw std::runtime_error("unsupported shape");
         // Two limbs of SR bits must leave every negative number of a check outside their range: that fails from SR = 16 on (T >= 1024), where the
         // interval of the reciprocal root and every smallest-shift witness accept anything. And the sum of d squares below 2^18 must stay below
         // p - 2^(2 SR), or two entries of T_Q accept the same sum (d = 4096 at T = 512, any d >= 8192). PROTOCOL.md, section 7.3.
@@ -60,6 +85,7 @@ enum LF { LA1, LA2, LA3, LA4, LA5, LN1, LN2, LN3, LN4, LN5, LP1, LP2, LP3, LP4, 
 enum TF { T_R, T_XT, T_C10, T_C12, T_S, T_X, T_Z, T_P, T_Q, T_M, T_RX, NTF };   // T_RX: remainders of residual steps, shifts up to RXS only (tag 12)
 static const int RXS = 11;                                              // largest shift of a residual step: with xtmax <= 475 a residual step has one solution modulo p
 enum MF { M_PW, M_PWA, M_SIL, M_KV0, M_EX, M_QLO, M_QHI, NMF };
+static const u64 MOST = (u64)1 << 22;                                    // units of all columns of a proof
 struct Layout {                                                          // families of cells, lookups and model vectors start at multiples of p.al units: with 8, a contract's sums over them share a few small tables
     u32 a[NAF + 1], l[NLF + 1], t[NTF + 1], m[NMF + 1], an[NAF], ln[NLF], mn[NMF]; u32 UA, UL, UT, UM, sel0, seln;                                                  // first units; sizes without the gaps
     int B; u32 aMult, aMV, aPad, aUnits, leafUnits; int DU, rowsA; u32 padUnits;
@@ -81,15 +107,20 @@ struct Layout {                                                          // fami
         u32 q[NMF] = {L * (u32)p.pu, 2 * L * du, cu((u64)L * 1024), L * (u32)p.kvu, cu(8192), cu(4096), cu(4096)};                                             // part of the weight commitment, so always in steps of 8
         m[0] = 0; for (int i = 0; i < NMF; i++) { mn[i] = q[i]; m[i + 1] = m[i] + (q[i] + 7) / 8 * 8; } UM = m[NMF];
         for (int i = 0; i < 2 * p.L; i++) if (p.a[(size_t)i] > 0) apos.push_back(i);
+        // The columns of a proof have at most 2^22 units of cells together, and as many of lookups: with that, no key makes a verifier need much more than a
+        // gigabyte or a few seconds. And every cell needs a 32-bit number.
+        if ((u64)B * UA > MOST || (u64)B * UL > MOST) throw std::runtime_error("too many cells for one proof");
         padUnits = cu((u64)npad * 4); aMult = (u32)B * UA; aMV = aMult + up8(UT); aPad = aMV + UM; aUnits = aPad + padUnits; leafUnits = (u32)B * UL + UT;
         rowsA = (int)((aUnits + (u32)DU - 1) / (u32)DU);
+        if (((u64)rowsA * (u32)DU * u) >> 32 || ((u64)leafUnits * u) >> 32) throw std::runtime_error("too many cells for one proof");
     }
 };
 // ---------------------------------------------------------------- weight tiles: u x u blocks; rows of a tile share the lookup point
 enum MATS { W_ATT, W_MLP, W_O, W_D, W_LM, W_ET, W_MV, W_TB };                // .., model vectors, public lookup tables (cell number down, unit number across)
 struct Tiles {
     int L, per, nlm, net, NI, nmv, tb0, nq, ntb, N; u32 ts[NTF + 1]; const Pub &p;            // NI: tiles of small integers; nq: tiles per table column, five columns; ts: first unit of every stored table
-    Tiles(const Pub &q, const Layout &y) : L(q.L), p(q) { per = (q.du + q.kvu + 2 * q.fu + q.du) * q.du + q.du * q.fu; nlm = q.Vu * q.du; net = q.du * q.Vu; NI = L * per + nlm + net; nmv = (int)((y.UM + (u32)q.u - 1) / (u32)q.u); const int st = 1 << q.jw; tb0 = (NI + nmv + st - 1) / st * st; { Pub c = q; c.T = q.Tw; c.derive(false); const Layout z(c, 1, 4); for (int i = 0; i <= NTF; i++) ts[i] = z.t[i]; } nq = (int)((ts[NTF] + (u32)q.u - 1) / (u32)q.u); ntb = 5 * nq; N = tb0 + ntb; }
+    Tiles(const Pub &q, const Layout &y) : L(q.L), p(q) { per = (q.du + q.kvu + 2 * q.fu + q.du) * q.du + q.du * q.fu; nlm = q.Vu * q.du; net = q.du * q.Vu; NI = L * per + nlm + net; nmv = (int)((y.UM + (u32)q.u - 1) / (u32)q.u); const int st = 1 << q.jw; tb0 = (NI + nmv + st - 1) / st * st; { Pub c = q; c.T = q.Tw; c.derive(false); const Layout z(c, 1, 4); for (int i = 0; i <= NTF; i++) ts[i] = z.t[i]; } nq = (int)((ts[NTF] + (u32)q.u - 1) / (u32)q.u); ntb = 5 * nq; N = tb0 + ntb;
+        if ((i64)N * (nq + 1) > 1 << 24) throw std::runtime_error("too many tiles"); }     // the last step of the script holds nq + 1 numbers for every tile
     int at(int mat, int l, int ru, int cu) const {                       // tile number of block (ru, cu)
         const int du = p.du, fu = p.fu, r1 = du + p.kvu, r2 = r1 + 2 * fu;
         switch (mat) {

@@ -4,7 +4,7 @@
 #include "commit.h"
 // opened columns in the clear with one multiproof; returns field elements [position][row]
 static std::vector<u32> opened(Sess &S, const Oracle *o, const u8 *root, int R, int ln, const std::vector<u32> &ix, const char *what = "inner levels") {
-    std::vector<u32> v(ix.size() * (size_t)R); const size_t len = 4 * (size_t)R, N = (size_t)1 << ln;
+    const size_t len = 4 * (size_t)R, N = (size_t)1 << ln; if (!S.prover) CHECK(S.rd.left() / len >= ix.size(), "short proof"); std::vector<u32> v(ix.size() * (size_t)R);       // memory only for what the proof really holds
     if (S.prover) { std::vector<u8> b(64 * o->G); for (size_t k = 0; k < ix.size(); k++) { o->leaf(ix[k], b.data()); S.w.raw(b.data(), len); for (int r = 0; r < R; r++) v[k * (size_t)R + (size_t)r] = toM(get32(b.data() + 4 * r)); } mp_open(o->tree, N, ix, S.w.b); return v; }
     std::vector<u8> h(32 * ix.size()); for (size_t k = 0; k < ix.size(); k++) { const u8 *b = S.rd.take(len); CHECK(!S.rd.bad, "short proof"); kk_hash(b, len, &h[32 * k]); cut(&h[32 * k]); for (int r = 0; r < R; r++) { const u32 x = get32(b + 4 * r); CHECK(x < P, "not canonical"); v[k * (size_t)R + (size_t)r] = toM(x); } }
     CHECK(mp_check(root, N, ix, h, S.rd), "opening"); S.note(what, v.data(), std::min<size_t>(v.size(), 30 * (size_t)R)); return v;

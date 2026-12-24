@@ -151,7 +151,7 @@ static void mp_open(const u8 *tree, size_t N, const std::vector<u32> &ix, std::v
     }
 }
 struct Rd {                                                              // proof reader
-    const u8 *p, *e; bool bad = false;
+    const u8 *p, *e; bool bad = false; size_t left() const { return (size_t)(e - p); }
     const u8 *take(size_t n) { if ((size_t)(e - p) < n) { bad = true; static u8 z[65536]; return n <= sizeof z ? z : p; } const u8 *r = p; p += n; return r; }
     u32 f() { u32 v = get32(take(4)); if (v >= P) { bad = true; v = 0; } return toM(v); }
     E4 e4() { E4 r; for (int k = 0; k < 4; k++) r.c[k] = f(); return r; }

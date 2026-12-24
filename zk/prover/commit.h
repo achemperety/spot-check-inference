@@ -60,6 +60,12 @@ struct ReqCom {
 // Tile i = h 2^jw + l gives rows l u .. l u + u - 1, coefficients h u .. h u + u - 1; then padw random coefficients per row, and 16 rows
 // that are random throughout (four over the extension, one per registration proof). One leaf = one position of all rows.
 struct WeightShape { size_t u, W, R, H, K; int ln, lb; WeightShape(const Pub &p, int ntiles) : u((size_t)p.u), W(u << p.jw), R(W + 16), H(((size_t)ntiles + ((size_t)1 << p.jw) - 1) >> p.jw), K(H * u + (size_t)p.padw), ln(p.lnw), lb(std::min(20, p.lnw - 1)) { if (K > (size_t)1 << ln) throw std::runtime_error("weight domain too small"); } };
+// The rest of what a key must meet (the other part: Pub::ranges and Pub::relations): the weights fit into their code, and so do the longest request and the
+// folded row of the registration proof. `root` knows codes of at most 2^24 positions.
+static void key_sizes(const Pub &p) {
+    const Layout y(p, 1, 4); const Tiles tl(p, y); const WeightShape z(p, tl.N); const int lK = clog2(z.K), m = std::max(p.mf, lK - 5), lr = req_lc(p, p.T);
+    if (p.mf > lK || m + p.li > 24 || lr + p.exD > 24 || lr - p.m1 > 10) Pub::refuse("lengths of the codes");
+}
 struct WeightCom {
     std::unique_ptr<WeightShape> s; u8 root[32]; const u8 *leaf = 0, *tree = 0; const u32 *pad = 0, *mask = 0; size_t ml = 0, mt = 0, mp = 0, mm = 0;
     ~WeightCom() { if (leaf) munmap((void *)leaf, ml); if (tree) munmap((void *)tree, mt); if (pad) munmap((void *)pad, mp); if (mask) munmap((void *)mask, mm); }

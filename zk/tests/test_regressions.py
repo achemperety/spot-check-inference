@@ -400,3 +400,100 @@ def test_the_loader_refuses_heads_for_which_the_engine_has_no_room(tiny_path, tm
     for cfg in (dict(KV=0), dict(KV=-1), dict(KV=3), dict(KV=8), dict(H=0), dict(H=129, KV=129), dict(H=8, hd=32), dict(H=256, KV=256, hd=32), dict(H=2, hd=128)):
         with pytest.raises(ValueError):
             load(**cfg)
+
+
+# ---------------------------------------------------------------- defect 8: keys that stopped the verifier
+KEYS = """
+import os, resource, signal, sys
+sys.path.insert(0, "py")
+import numpy as np
+import spotzk as sz
+from spotzk import protocol as pt
+pub, roots, ns, uses, cols, proof = pt.load_case("tests/fixtures/tiny0.npz")
+names = "ub L d f H KV V T kP kN xtmax bos lc ln padU maxD mD exD qD qs qw qi gs gi ga m1 kf li mf Tw lnw padw jw qr padD al".split()
+with open("/proc/self/statm") as fh:
+    room = int(fh.read().split()[0]) * resource.getpagesize() + (2 << 30)
+
+def child(case, w):
+    p = [int(x) for x in pub["pub"]]
+    for part in case.split():
+        k, v = part.split("=")
+        p[names.index(k)] = int(v)
+    L, T = p[1], p[7]
+    if 0 < L <= 128:                                                # a key of another number of layers, or another context, is as long as it says
+        p = p[:36] + [0] * (2 * L) + [9] * (2 * L) + [8] * L
+    q = dict(pub, pub=np.array(p, np.int32), **{k: np.resize(pub[k], (T, 64)) for k in ("cos", "sin") if 0 < T <= 1 << 13})
+    resource.setrlimit(resource.RLIMIT_AS, (room, room))
+    signal.alarm(10)
+    try:
+        ver = sz.Verifier(q)
+    except ValueError:
+        os.write(w, b"refused")
+        os._exit(0)
+    signal.alarm(10)
+    os.write(w, b"taken" if ver.verify(roots, ns, cols, proof, uses) in (True, False) else b"")
+    os._exit("alloc" in ver.why or "vector" in ver.why)
+
+for case in sys.argv[1:]:
+    r, w = os.pipe()
+    pid = os.fork()
+    if not pid:
+        try:
+            child(case, w)
+        finally:
+            os._exit(9)
+    os.close(w)
+    said, status = os.read(r, 100).decode(), os.waitpid(pid, 0)[1]
+    os.close(r)
+    end = signal.Signals(os.WTERMSIG(status)).name if os.WIFSIGNALED(status) else "exit " * bool(status) + str(os.WEXITSTATUS(status) or said)
+    print(end, flush=True)
+"""
+LOW, HIGH = -(1 << 31), (1 << 31) - 1
+# as they were found: SIGFPE, no answer, more than 12 GB, and keys that make no sense but were taken
+FOUND = ["KV=0", "H=-1", f"H={LOW}", "T=-1", f"T={LOW}", f"f={LOW}", "f=1073741824", "ub=32", "KV=3", "KV=5", "KV=8", "KV=17"]
+# from a run over every integer set to 0, 1, -1, 32, 2^30, 2^31 - 1, -2^31, and 300 pairs of changes: the others that stopped the verifier, and some that never did
+SWEPT = ["ub=0", "ub=1", "ub=1073741824", "L=0", "L=-1", f"L={HIGH}", "KV=-1", "KV=1073741824", f"V={HIGH}", "lc=1", "padU=1073741824", "maxD=0", "maxD=-1", f"maxD={LOW}", "Tw=1073741824", "jw=-1", "jw=32", f"jw={HIGH}",
+         "ub=0 ln=0", "ub=35 exD=8", "KV=-1 li=5", "jw=-1 al=4", "jw=-1 lc=26", "jw=47 exD=4", "KV=1073741824 padD=12", "lc=3 kf=32", f"m1=0 V={HIGH}", f"qr=1999 jw={HIGH}",
+         "kf=0", "li=-1", "mf=32", "lnw=1", "al=0", "padD=0", "qi=1073741824", "gs=32", "KV=1", "L=1", "T=32", "bos=0", "mD=1", "jw=1", "al=1 padw=0"]
+
+
+def test_no_key_stops_the_verifier():
+    """A client gets the key from the provider. Each key here, made from a shipped one, goes to `Verifier` and, if it is taken, to `verify` with the
+    shipped proof, in a process of its own with 10 seconds for each and 2 GB of memory. It must be refused, or taken and answered."""
+    r = python(KEYS, *FOUND, *SWEPT, OMP_NUM_THREADS="2")                 # every thread reserves memory, and the limit counts what is reserved
+    got = dict(zip(FOUND + SWEPT, r.stdout.splitlines()))
+    assert len(got) == len(FOUND + SWEPT), r.stderr[-300:]
+    stopped = {k: v for k, v in got.items() if v not in ("refused", "taken")}
+    assert not stopped and not {k: got[k] for k in FOUND if got[k] != "refused"}, (stopped, got)
+    assert "alloc" not in r.stderr and "vector" not in r.stderr, r.stderr[-300:]          # no refusal only because the memory was used up
+    assert {got[k] for k in ("KV=1", "L=1", "T=32", "bos=0", "mD=1", "jw=1", "gs=32")} == {"taken"}, got
+
+
+def test_key_value_heads_that_do_not_divide_the_heads_are_refused_by_the_contract(shape_contract):
+    """Each key-value head serves H / KV heads. With KV = 8 and H = 4 that is 0, and a later step divides by it."""
+    shipped_keys_as_before(shape_contract)
+    for name, H, good, bad in (("tiny0", 4, (1, 2, 4), (3, 5, 8, 17)), ("real0", 32, (4, 8, 16, 32), (12, 20, 64))):
+        assert key_of(name)[IX["H"]] == H
+        for kv in good:
+            assert native_takes(key_of(name, KV=kv)) and shape_image(shape_contract, key_of(name, KV=kv)) is not None, (name, kv)
+        for kv in bad:
+            assert shape_image(shape_contract, key_of(name, KV=kv)) is None, (name, kv)
+
+
+def test_lengths_that_the_library_cannot_see():
+    """The library gets pointers. With one row of cosines instead of T, or a short root, it read past the end; a number cut to 32 bits became another."""
+    pub, roots, ns, uses, cols, proof = pt.load_case(os.path.join(HERE, "fixtures", "tiny0.npz"))
+    ver = sz.Verifier(pub)
+    assert ver.verify(roots, ns, cols, proof, uses), ver.why
+    p = pub["pub"].astype(np.int64)
+    wide = p.copy()
+    wide[IX["ub"]] += 1 << 32
+    for bad in (dict(cos=pub["cos"][:1], sin=pub["sin"][:1]), dict(cos=pub["cos"][:-1]), dict(sin=np.zeros((0, 64), np.int16)), dict(cos=pub["cos"].astype(np.int64) + (1 << 16)), dict(cos=pub["cos"] / 2),
+                dict(pub=p[:-1]), dict(pub=p[:36]), dict(pub=p[:1]), dict(pub=np.append(p, 8)), dict(pub=wide), dict(wroot=pub["wroot"][:31]), dict(wroot=b"")):
+        with pytest.raises(ValueError):
+            sz.Verifier(dict(pub, **bad))
+    (rq, t, tok, nxt, out), n = cols[0], ns[0]
+    for st in (([roots[0][:31]], ns, cols, proof, uses), ([roots[0] + b"\0"], ns, cols, proof, uses), ([b""], ns, cols, proof, uses), ([], [], cols, proof, []), (roots, [], cols, proof, uses), (roots, ns, cols, proof, []),
+               (roots * 2, ns, cols, proof, uses), (roots, [n + (1 << 32)], cols, proof, uses), (roots, ns, [(rq, t, tok + (1 << 32), nxt, out)], proof, uses), (roots, ns, [(rq, t, tok, nxt)], proof, uses), (roots, ns, [], proof, uses),
+               (roots, ns, cols, b"", uses), (roots, ns, cols, proof[:-1], uses)):
+        assert ver.verify(*st) is False, st[:3]

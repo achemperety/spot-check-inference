@@ -198,13 +198,27 @@ class Prover:
         return dict(pub=o[:n].copy(), cos=cs, sin=sn, wroot=self.wroot)
 
 
+def integers(x, n, kind=np.int32):
+    """x as an array of n integers of the given type. The library gets a pointer only: it cannot see that an array is too short or that a number was cut
+    to fit."""
+    a = np.asarray(x)
+    if a.size != n or (n and (a.dtype.kind not in "iu" or not np.array_equal(a, a.astype(kind)))):
+        raise ValueError("wrong length, or not integers of the right size")
+    return np.ascontiguousarray(a, kind)
+
+
 class Verifier:
-    """Holds public parameters, the public rotary table and the 32-byte weight root. Never sees the model."""
+    """Holds public parameters, the public rotary table and the 32-byte weight root. Never sees the model. The provider hands out the key, so any
+    key may arrive here: ValueError if this verifier does not support it."""
 
     def __init__(self, public):
-        self.pub = np.ascontiguousarray(public["pub"], np.int32)
-        self.cs, self.sn = (np.ascontiguousarray(public[k], np.int16) for k in ("cos", "sin"))
+        self.pub = integers(public["pub"], np.size(public["pub"]))
+        if self.pub.ndim != 1 or len(self.pub) < 36 or len(self.pub) != 36 + 5 * int(self.pub[1]):
+            raise ValueError("a key has 36 integers and five static shifts for every layer")
+        self.cs, self.sn = (integers(public[k], 64 * int(self.pub[7]), np.int16) for k in ("cos", "sin"))
         self.wroot = np.frombuffer(public["wroot"], np.uint8).copy()
+        if len(self.wroot) != 32:
+            raise ValueError("a weight root has 32 bytes")
         self.h = lib().sz_vnew(ptr(self.pub), ptr(self.cs), ptr(self.sn))
         if not self.h:
             raise ValueError("unsupported parameters")
@@ -217,12 +231,15 @@ class Verifier:
 
     def verify(self, roots, ns, cols, proof, uses=None):
         """uses: number of the random row each request commitment gives to this proof (0 for its first proof)."""
-        us = np.array(uses if uses is not None else [0] * len(roots), np.int32)
-        r = np.frombuffer(b"".join(roots), np.uint8).copy()
-        n = np.array(ns, np.int32)
-        cs = (CCol * len(cols))(*[CCol(*map(int, c)) for c in cols])
+        try:
+            us, n = (integers(v, len(roots)) for v in ([0] * len(roots) if uses is None else uses, ns))
+            cs = integers(cols, 5 * len(cols))
+            r = integers([np.frombuffer(x, np.uint8) for x in roots], 32 * len(roots), np.uint8)
+        except ValueError:
+            self.why = "bad statement"
+            return False
         b = np.frombuffer(proof, np.uint8).copy()
-        ok = lib().sz_verify(vp(self.h), ptr(self.wroot), ptr(r), ptr(n), ptr(us), len(roots), cs, len(cols), ptr(b), C.c_size_t(len(b)))
+        ok = lib().sz_verify(vp(self.h), ptr(self.wroot), ptr(r), ptr(n), ptr(us), len(roots), ptr(cs), len(cols), ptr(b), C.c_size_t(len(b)))
         self.why = lib().sz_msg(vp(self.h)).decode()
         return bool(ok)
 
