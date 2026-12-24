@@ -1,5 +1,7 @@
 """Regression tests for the defects found after publication (README.md, "Defects found after publication"). Each one fails on the
 published commit 9b9f7ac."""
+import ctypes
+import gc
 import os
 
 import numpy as np
@@ -132,3 +134,40 @@ def test_signer_of_the_prototype_copy_takes_what_the_contract_takes():
                                     "v = 35 or 36": good[:64] + bytes([v + 8]), "v = 37 or 38": good[:64] + bytes([v + 10])}.items()
              if game["signer"](dom, h, sig) is not None]
     assert not taken, "signer takes: " + "; ".join(taken)
+
+
+# ---------------------------------------------------------------- defect 3: packed copies of the weights that outlived their model
+def test_a_second_model_is_computed_with_its_own_weights(tiny_path):
+    """The engine inside libspot.so (third_party/intllm-verify/engine/engine.c) finds the packed copies of a matrix by the matrix's address, and
+    nothing ever dropped them: a model loaded where a freed one had lain was computed with the freed one's weights. Here: the tiny model, freed,
+    then the same shape with 4-bit weights. Once with the library object that load_model uses, once with the one of spotzk.lib(), which has not been
+    told the types of the engine's functions. The same test for the engine's own library is in reexec/tests/test_regressions.py."""
+    from ivl.engine import IntModel, Trace, load_lib
+    lib = load_lib(sz.core.LIB)
+    w = np.zeros((16, 128), np.int16)
+    built = lib.ivl_alt_add(w.ctypes.data_as(ctypes.c_void_p), 16, 128, 1)
+    lib.ivl_alt_clear()
+    if not built:
+        pytest.skip("SKIPPED, NOT PASSED: this build of the engine keeps no packed copies of the weights on this CPU (they need AMX-INT8, AVX512-VBMI "
+                    "and AVX512-VNNI), so the defect cannot show here")
+    first, second = tiny_path, tiny_path.replace("tiny.imodel", "tiny_w4.imodel")
+    tok = np.arange(1, 40, dtype=np.int32)
+
+    def rows(path, fast, lib=lib):
+        m = IntModel(path, lib)
+        if fast:
+            m.accelerate()
+        tr = Trace(m, len(tok))
+        tr.forward(tok)
+        return tr.HF.copy()
+    lib.ivl_alt_use(0)                                                   # without any packed copy: the reference
+    want = rows(second, False)
+    lib.ivl_alt_use(3)
+    assert not np.array_equal(rows(first, False), want)
+    for obj in (lib, sz.lib()):
+        for fast in (False, True, False):
+            rows(first, True, obj)
+            gc.collect()
+            assert np.array_equal(rows(second, fast, obj), want), "the second model was computed with packed copies of the first"
+            gc.collect()
+        assert lib.ivl_alt_live() == 0                                   # the copies went with their weights

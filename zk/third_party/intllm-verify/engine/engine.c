@@ -186,12 +186,16 @@ INL void digits(__m512i x, __m256i *hi, __m256i *lo) {
     *lo = _mm512_cvtepi16_epi8(_mm512_sub_epi16(x, _mm512_slli_epi16(h, 5)));
 }
 #endif
-/* what: 1 packed, 2 digits. Returns 0 if the CPU, the build or the shape does not support it. */
+/* what: 1 packed, 2 digits. Returns 0 if the CPU, the build or the shape does not support it. One caller at a time (ivl.engine holds a lock). */
 int ivl_alt_add(const int16_t *w, long rows, long cols, int what) {
 #if ALT
-    if (cols % 128 || rows % 16 || nalt == 2048) return 0;
+    for (int i = 0; i < nalt; i++)
+        if (alts[i].w == w) return what & ((alts[i].p10 ? 1 : 0) | (alts[i].dig ? 2 : 0)); /* it has its copies */
+    int at = 0;
+    while (at < nalt && alts[at].w) at++; /* a place that ivl_alt_drop has left, or the next one */
+    if (cols % 128 || rows % 16 || at == 2048) return 0;
     if ((what & 2) && syscall(SYS_arch_prctl, 0x1023, 18)) what &= ~2; /* ask the kernel for tile state */
-    Alt a = {w, rows, cols, 0, 0, 0, 0};
+    Alt a = {0, rows, cols, 0, 0, 0, 0};
     if (what & 1) {
         const long rb = cols / 32 * 40;
         a.np = (size_t)(rows * rb + 64);
@@ -219,22 +223,41 @@ int ivl_alt_add(const int16_t *w, long rows, long cols, int what) {
                     }
             }
     }
-    alts[nalt++] = a;
+    alts[at] = a;
+    __atomic_store_n(&alts[at].w, w, __ATOMIC_RELEASE); /* last: from here on it can be found */
+    if (at == nalt) __atomic_store_n(&nalt, nalt + 1, __ATOMIC_RELEASE);
     return what;
 #else
     return 0;
 #endif
 }
+/* The matrix at w is about to be freed. Its copies are found by address, so they must go with it: another matrix may come to lie there. */
+void ivl_alt_drop(const int16_t *w) {
+#if ALT
+    for (int i = 0; i < nalt; i++)
+        if (w && alts[i].w == w) {
+            Alt a = alts[i];
+            __atomic_store_n(&alts[i].w, 0, __ATOMIC_RELEASE); /* other entries stay where they are: somebody may be looking for them now */
+            if (a.p10) munmap(a.p10, a.np);
+            if (a.dig) munmap(a.dig, a.nd);
+        }
+#endif
+}
+int ivl_alt_live(void) {
+    int n = 0;
+    for (int i = 0; i < nalt; i++) n += alts[i].w != 0;
+    return n;
+}
 void ivl_alt_clear(void) {
 #if ALT
-    for (int i = 0; i < nalt; i++) { if (alts[i].p10) munmap(alts[i].p10, alts[i].np); if (alts[i].dig) munmap(alts[i].dig, alts[i].nd); }
+    for (int i = 0; i < nalt; i++) ivl_alt_drop(alts[i].w);
 #endif
     nalt = 0;
 }
 #if ALT
 static const Alt *find_alt(const int16_t *W, long cols) {
     for (int i = 0; i < nalt; i++)
-        if (W >= alts[i].w && W < alts[i].w + alts[i].rows * alts[i].cols && alts[i].cols == cols) return &alts[i];
+        if (alts[i].w && W >= alts[i].w && W < alts[i].w + alts[i].rows * alts[i].cols && alts[i].cols == cols) return &alts[i];
     return 0;
 }
 INL __m512i unpack10(const uint8_t *p) {
