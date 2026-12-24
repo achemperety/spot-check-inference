@@ -559,9 +559,10 @@ void ivl_attn_mix(const Model *m, long t, const int16_t *P, const int16_t *V, in
 }
 
 /* requantise a full mix row; returns s_o; ext = max, min per group; *gs = lowest group that needs s_o */
+#define KV_MAX 128 /* the loader (py/ivl/engine.py) admits rows of at most 8,192 values in heads of 64, so at most 128 key-value heads */
 int ivl_o_row(const Model *m, const int32_t *av, int16_t *o, int32_t *ext, int32_t *gs) {
     const long d = m->H * m->hd, gd = d / m->KV;
-    int32_t mx = INT32_MIN, mn = INT32_MAX, e[32];
+    int32_t mx = INT32_MIN, mn = INT32_MAX, e[2 * KV_MAX];
     for (long g = 0; g < m->KV; g++) {
         minmax32(av + g * gd, gd, &e[2 * g], &e[2 * g + 1]);
         mx = MAX(mx, e[2 * g]); mn = MIN(mn, e[2 * g + 1]);

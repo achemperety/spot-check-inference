@@ -87,20 +87,25 @@ void cm_unpack32(const uint8_t *in, long n, int bits, int32_t *out) {
         out[i] = (int32_t)((int64_t)(v ^ ((uint64_t)1 << (bits - 1))) - ((int64_t)1 << (bits - 1)));
     }
 }
+/* Packed rows wait in a buffer, 8 at a time, to be hashed. The longest is 8,192 values of 10 bits (the widest row that the loader admits, all heads sharing
+ * one key-value head) with a tail of 5 bytes, and kk_rows8 pads a row to whole blocks of 136 bytes. Rows that fit into 1,088 bytes lie that far apart. */
+#define ROW_MAX 10368
+#define ROW_STEP(bytes) ((size_t)((bytes) < 1088 ? 1088 : ROW_MAX))
 /* n rows of `cnt` int16 values, each packed to one leaf of `bytes` bytes (rest zero), optionally followed by a tail of
  * `tail_n` extra 16-bit values packed at the same width (the o leaves carry s_o and the attaining group there). */
 void cm_packed_leaves(const int16_t *rows, size_t stride, size_t n, long cnt, int bits, const int16_t *tails, long tail_n, size_t bytes, uint8_t *out) {
     const long blocks = (long)((n + 7) / 8);
+    const size_t st = ROW_STEP(bytes);
 #pragma omp parallel for schedule(static) if (n * bytes > 65536)
     for (long b = 0; b < blocks; b++) {
-        uint8_t buf[8][1088] __attribute__((aligned(64)));
+        uint8_t buf[8 * ROW_MAX] __attribute__((aligned(64)));
         size_t i = (size_t)b * 8, c = n - i < 8 ? n - i : 8;
         for (size_t j = 0; j < c; j++) {
             size_t body = (size_t)(cnt * bits / 8);
-            cm_pack16(rows + (i + j) * stride, cnt, bits, buf[j]);
-            if (tail_n) cm_pack16(tails + (i + j) * (size_t)tail_n, tail_n, bits, buf[j] + body);
+            cm_pack16(rows + (i + j) * stride, cnt, bits, buf + j * st);
+            if (tail_n) cm_pack16(tails + (i + j) * (size_t)tail_n, tail_n, bits, buf + j * st + body);
         }
-        kk_many(buf[0], 1088, bytes, c, out + 32 * i, 0);
+        kk_many(buf, st, bytes, c, out + 32 * i, 0);
     }
 }
 
@@ -135,20 +140,20 @@ long cm_tree_level(int a, long n, const uint64_t *slot, const uint8_t *h, const 
  * K: hd x 12 bits, V: hd x 10 bits, O part: gd x 10 bits then s_o, g*, 0, 0 at 10 bits, HF part: same form, zero tail. */
 void cm_v2_leaves(int L, int KV, int hd, int gd, long n, long TM, const int16_t *K, const int16_t *V, const int16_t *O,
                   const int32_t *SO, const int32_t *GS, const int16_t *HF, uint8_t *out) {
-    const size_t bk = (size_t)hd * 12 / 8, bv = (size_t)hd * 10 / 8, body = (size_t)gd * 10 / 8, bo = body + 5;
+    const size_t bk = (size_t)hd * 12 / 8, bv = (size_t)hd * 10 / 8, body = (size_t)gd * 10 / 8, bo = body + 5, st = ROW_STEP(bo);
     const long per = 3 * KV * n;
 #pragma omp parallel for schedule(dynamic, 1)
     for (int job = 0; job < 4 * (L + 1); job++) { /* quarter layers: finer balance between two threads */
         const int l = job / 4, part = job % 4;
-        uint8_t buf[8][1088] __attribute__((aligned(64)));
+        uint8_t buf[8 * ROW_MAX] __attribute__((aligned(64)));
         uint8_t *dst = out + 32 * per * l;
         if (l < L && part < 2) {
             for (int g = 0; g < KV; g++)
                 for (long t = 0; t < n; t += 8) {
                     long c = n - t < 8 ? n - t : 8;
                     const int16_t *src = (part ? V : K) + (((long)l * KV + g) * TM + t) * hd;
-                    for (long j = 0; j < c; j++) cm_pack16(src + j * hd, hd, part ? 10 : 12, buf[j]);
-                    kk_rows8(buf[0], 1088, part ? bv : bk, (size_t)c, dst + 32 * ((part * KV + g) * n + t));
+                    for (long j = 0; j < c; j++) cm_pack16(src + j * hd, hd, part ? 10 : 12, buf + (size_t)j * st);
+                    kk_rows8(buf, st, part ? bv : bk, (size_t)c, dst + 32 * ((part * KV + g) * n + t));
                 }
             continue;
         }
@@ -163,10 +168,10 @@ void cm_v2_leaves(int L, int KV, int hd, int gd, long n, long TM, const int16_t 
                 const long t = (i + j) / KV;
                 int16_t tail[4] = {0, 0, 0, 0};
                 if (l < L) { tail[0] = (int16_t)SO[l * TM + t]; tail[1] = (int16_t)GS[l * TM + t]; }
-                cm_pack16(row + (i + j) * gd, gd, 10, buf[j]);
-                cm_pack16(tail, 4, 10, buf[j] + body);
+                cm_pack16(row + (i + j) * gd, gd, 10, buf + (size_t)j * st);
+                cm_pack16(tail, 4, 10, buf + (size_t)j * st + body);
             }
-            kk_rows8(buf[0], 1088, bo, (size_t)c, d2 + 32 * i);
+            kk_rows8(buf, st, bo, (size_t)c, d2 + 32 * i);
         }
     }
 }

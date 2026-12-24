@@ -96,8 +96,10 @@ class IntModel:
         self.hdr, base = read_header(path)
         c = self.hdr["cfg"]
         self.L, self.d, self.f, self.H, self.KV, self.hd, self.V, self.N = (c[k] for k in ("L", "d", "f", "H", "KV", "hd", "V", "N"))
+        if self.hd != 64 or self.H < 1 or self.KV < 1 or self.H % self.KV:
+            raise ValueError("engine.c computes heads of 64 values, in equal groups that share a key-value head; this model has others")
         self.od, self.gd = self.H * self.hd, self.H // self.KV * self.hd
-        if max(self.d, self.od, self.f) > 8192:
+        if max(self.d, self.od, self.f) > 8192:              # so at most 128 heads, and KV_MAX = 128 in engine.c
             raise ValueError("the row buffers in engine.c hold 8,192 values; this model has wider rows")
         if _share is None:
             size = os.path.getsize(path) - base

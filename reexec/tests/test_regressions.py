@@ -2,6 +2,7 @@
 published commit 9b9f7ac."""
 import ctypes
 import gc
+import json
 import os
 import shutil
 import subprocess
@@ -12,6 +13,7 @@ import pytest
 
 ORDER = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141          # of secp256k1
 HALF = ORDER // 2
+PROTOTYPE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 @pytest.fixture(scope="module")
@@ -204,3 +206,76 @@ def test_a_client_cannot_make_the_forced_reveal_expensive(net, side):
         # what the provider is paid back for (est) has room for a plain client; a hostile one adds its 10,000, and the burning of its money if it
         # refuses it: a payment (9,000) to an account that is touched for the first time (2,600) and, on a new chain, does not exist yet (25,000)
         assert r["gasUsed"] <= est + 10_000 + (0 if takes else 36_600), (takes, r["gasUsed"], est)
+
+
+# ---------------------------------------------------------------- defect 7: numbers of key-value heads for which the engine had no room
+ROOM = """
+import ctypes as C, sys
+import numpy as np
+from ivl.tree import keccak
+from ivl.engine import CModel, ptr
+lib = C.CDLL(sys.argv[1])
+lib.ivl_o_row.argtypes = [C.c_void_p] * 5
+rng = np.random.default_rng(7)
+
+def packed(row, bits):
+    n = 0
+    for v in row:
+        n = n << bits | int(v) & (1 << bits) - 1
+    return n.to_bytes(len(row) * bits // 8, "big")
+
+for H in (1, 4, 16, 17, 24, 32, 64, 100, 128):               # one attention row, for every way to share H heads among key-value heads
+    for KV in [k for k in range(1, H + 1) if H % k == 0]:
+        m, av = CModel(H=H, KV=KV, hd=64, act=10), rng.integers(-1 << 20, 1 << 20, H * 64).astype(np.int32)
+        o, ext, gs, rows = np.zeros(H * 64, np.int16), np.zeros((KV, 2), np.int32), C.c_int32(), av.reshape(KV, -1)
+        s = lib.ivl_o_row(C.byref(m), ptr(av), ptr(o), ptr(ext), C.byref(gs))
+        cut = lambda k: (rows + (1 << k - 1)) >> k                             # rounded; the shift is the smallest that brings every value into 10 bits
+        assert (cut(s) == o.reshape(KV, -1)).all() and o.max() < 512 and o.min() >= -512, (H, KV)
+        assert gs.value == ((cut(s - 1) > 511) | (cut(s - 1) < -512)).any(1).tolist().index(True), (H, KV)
+        assert (ext == np.stack([rows.max(1), rows.min(1)], 1)).all(), (H, KV)
+n = 9
+for H, KV in ((4, 2), (13, 1), (14, 1), (32, 2), (128, 1)):    # the leaves of nine tokens and one layer, against rows packed and hashed here
+    K, V = (rng.integers(-512, 512, (KV, n, 64)).astype(np.int16) for _ in "KV")
+    O, F = (rng.integers(-512, 512, (n, KV, H // KV * 64)).astype(np.int16) for _ in "OF")
+    S = np.arange(n, dtype=np.int32)
+    G, out = S % KV, np.zeros((4 * KV * n, 32), np.uint8)
+    lib.cm_v2_leaves(1, KV, 64, H // KV * 64, C.c_long(n), C.c_long(n), *map(ptr, (K, V, O, S, G, F, out)))
+    want = [packed(r, 12) for g in K for r in g] + [packed(r, 10) for g in V for r in g]
+    want += [packed([*r, S[t], G[t], 0, 0], 10) for t in range(n) for r in O[t]] + [packed([*r, 0, 0, 0, 0], 10) for t in range(n) for r in F[t]]
+    assert out.tobytes() == b"".join(map(keccak, want)), (H, KV)
+print("ok")
+"""
+
+
+def test_the_engine_has_room_for_every_number_of_key_value_heads(tmp_path):
+    """`ivl_o_row` kept two values for each key-value head in an array of 32: with more than 16 of them it wrote past the end. `cm_v2_leaves` had 1,088
+    bytes for a packed row, too few once more than 13 heads share a key-value head. The engine is built here with a guard value behind the local arrays
+    of every function (-fstack-protector-all), which ends the process when it was overwritten."""
+    cc = shutil.which("gcc") or shutil.which("cc")
+    if not cc:
+        pytest.skip("no C compiler")
+    lib, engine = str(tmp_path / "guarded.so"), os.path.join(PROTOTYPE, "engine")
+    subprocess.run([cc, "-O2", "-march=native", "-fopenmp", "-fPIC", "-shared", "-w", "-fstack-protector-all", "-o", lib,
+                    *(os.path.join(engine, f) for f in ("engine.c", "keccak.c", "commit.c"))], check=True)
+    r = subprocess.run([sys.executable, "-c", ROOM, lib], capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=os.path.join(PROTOTYPE, "py")))
+    assert r.returncode == 0 and r.stdout == "ok\n", (r.returncode, r.stderr[-300:])
+
+
+def test_the_loader_refuses_heads_for_which_the_engine_has_no_room(tiny_dir, tmp_path):
+    """The engine holds heads of 64 values and rows of 8,192: at most 128 key-value heads, each of them serving the same number of heads."""
+    from ivl.engine import IntModel
+    with open(os.path.join(tiny_dir, "tiny.imodel"), "rb") as fh:
+        raw = fh.read()
+    at = 16 + int.from_bytes(raw[8:16], "little")
+    hdr, path = json.loads(raw[16:at]), str(tmp_path / "changed.imodel")
+
+    def load(**cfg):
+        h = json.dumps(dict(hdr, cfg=dict(hdr["cfg"], **cfg))).encode()
+        with open(path, "wb") as fh:
+            fh.write(raw[:8] + len(h).to_bytes(8, "little") + h + raw[at:])
+        return IntModel(path)
+    for cfg in (dict(), dict(KV=1), dict(KV=4), dict(H=32, KV=32), dict(H=128, KV=128)):
+        load(**cfg)
+    for cfg in (dict(KV=0), dict(KV=-1), dict(KV=3), dict(KV=8), dict(H=0), dict(H=129, KV=129), dict(H=8, hd=32), dict(H=256, KV=256, hd=32), dict(H=2, hd=128)):
+        with pytest.raises(ValueError):
+            load(**cfg)
