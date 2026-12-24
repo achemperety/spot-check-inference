@@ -20,6 +20,10 @@ class V1:
         self.m = m
         self.nX, self.nO = m.d * 4 // 128, m.od * 2 // 128
         assert m.hd == 64 and m.d % 64 == 0
+        # A token has slots 64 to 127 for its output row and 128 to 255 for its residual row. A longer row would run into
+        # the next one, and of two leaves in one slot the root covers only one.
+        if self.nO > 64 or self.nX > 128:
+            raise ValueError("scheme v1 has room for rows of at most 4,096 values; this model has wider ones")
 
     def tau(self, n):
         return max(1, math.ceil(math.log(max(n, 2), 4) - 1e-9))

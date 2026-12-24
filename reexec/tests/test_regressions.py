@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+import types
 
 import numpy as np
 import pytest
@@ -279,3 +280,31 @@ def test_the_loader_refuses_heads_for_which_the_engine_has_no_room(tiny_dir, tmp
     for cfg in (dict(KV=0), dict(KV=-1), dict(KV=3), dict(KV=8), dict(H=0), dict(H=129, KV=129), dict(H=8, hd=32), dict(H=256, KV=256, hd=32), dict(H=2, hd=128)):
         with pytest.raises(ValueError):
             load(**cfg)
+
+
+# ---------------------------------------------------------------- defect 11: scheme v1 lost leaves of wide models
+def test_scheme_v1_takes_only_rows_that_have_slots_of_their_own():
+    """Scheme v1 gives a token 256 slots of the tree. The output row starts at slot 64 and the residual row at slot 128: above a width of 4,096 they
+    ran into each other and into the next token. Of two leaves in one slot the root covers only one, so at width 8,192 half of both rows could
+    change without changing it."""
+    from ivl.engine import IntModel, Trace
+    from ivl.v1 import V1
+
+    def model(d):                                            # the scheme looks at nothing but the dimensions
+        return types.SimpleNamespace(L=1, d=d, od=d, H=d // 64, KV=1, hd=64)
+    for d in (4160, 8192):
+        with pytest.raises(ValueError):
+            V1(model(d))
+    s, z = V1(model(4096)), lambda *shape: np.zeros(shape, np.int16)
+    tr = types.SimpleNamespace(K=z(1, 1, 2, 64), V=z(1, 1, 2, 64), O=z(1, 2, 4096), X=z(1, 2, 4096).astype(np.int32), SO=z(1, 2), EXT=z(1, 2, 1, 2))
+    roots = {s.commit(tr, 2).root}
+    for row, leaf in ((tr.O[0, 0], 64), (tr.X[0, 0], 32)):   # at the largest width every leaf of both rows changes the root
+        for i in range(0, 4096, leaf):
+            row[i] = 1
+            roots.add(s.commit(tr, 2).root)
+            row[i] = 0
+    assert len(roots) == 1 + 64 + 128
+    m = IntModel(os.path.join(os.path.dirname(PROTOTYPE), "zk", "data", "tiny", "tiny.imodel"))      # the shipped tiny model; its root at 9b9f7ac
+    tr = Trace(m, 96)
+    tr.forward((np.arange(96) * 37 + 1) % 1000)
+    assert V1(m).commit(tr, 96).root.hex() == "93d754761a23ede94b2feeac16a50e83c14c282445b66086ae0d2301f769ccfa"

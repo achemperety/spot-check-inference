@@ -563,3 +563,38 @@ def test_a_key_holds_rows_of_the_rotary_tables_and_nothing_else(tiny_path, tmp_p
         z = np.load(path)
         for k, own in zip(("cos", "sin"), rotary_tables(tiny_path)):
             assert z[k].shape == (z["pub"][IX["T"]], 64) and np.array_equal(z[k], own[:len(z[k])]), (path, k)
+
+
+# ---------------------------------------------------------------- defect 11: scheme v1 lost leaves of wide models (the copy of the prototype)
+SCHEME_V1 = """
+import sys, types
+sys.path.insert(0, "third_party/intllm-verify/py")
+import numpy as np
+from ivl import engine
+lib = engine.load_lib(sys.argv[1])
+engine.load_lib = lambda *a: lib                             # zk/ does not build the prototype's own library
+from ivl.v1 import V1
+
+for d in (4096, 4160, 8192):                                 # the scheme looks at nothing but the dimensions
+    try:
+        V1(types.SimpleNamespace(L=1, d=d, od=d, H=d // 64, KV=1, hd=64))
+        print(d, "taken")
+    except ValueError:
+        print(d, "refused")
+m = engine.IntModel(sys.argv[2], lib)
+tr = engine.Trace(m, 96)
+tr.forward((np.arange(96) * 37 + 1) % 1000)
+print(V1(m).commit(tr, 96).root.hex())
+"""
+
+
+def test_the_copy_of_scheme_v1_takes_only_rows_that_have_slots_of_their_own(tmp_path):
+    """third_party/intllm-verify/py/ivl/v1.py is the same code as in reexec/, where a test says more (reexec/tests/test_regressions.py). The last line is the
+    root of the shipped tiny model, as at 9b9f7ac."""
+    cc = shutil.which("gcc") or shutil.which("cc")
+    if not cc:
+        pytest.skip("no C compiler")
+    lib, engine = str(tmp_path / "libivl.so"), os.path.join(ZK, "third_party", "intllm-verify", "engine")
+    subprocess.run([cc, "-O2", "-march=native", "-fopenmp", "-fPIC", "-shared", "-w", "-o", lib, *(os.path.join(engine, f) for f in ("engine.c", "keccak.c", "commit.c"))], check=True)
+    r = python(SCHEME_V1, lib, os.path.join(ZK, "data", "tiny", "tiny.imodel"))
+    assert r.stdout.splitlines() == ["4096 taken", "4160 refused", "8192 refused", "93d754761a23ede94b2feeac16a50e83c14c282445b66086ae0d2301f769ccfa"], (r.stdout, r.stderr[-300:])
