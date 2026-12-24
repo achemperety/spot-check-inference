@@ -106,3 +106,29 @@ def test_keys_beyond_the_normalisation_check_are_refused_by_the_contract(shape_c
         assert shape_image(shape_contract, k) is not None, k[:8]
     for k in REFUSED:
         assert shape_image(shape_contract, k) is None, k[:8]
+
+
+# ---------------------------------------------------------------- defect 2: signatures that only the off-chain side took (the copy of the prototype)
+def test_signer_of_the_prototype_copy_takes_what_the_contract_takes():
+    """`signer` in third_party/intllm-verify/py/ivl/game.py is the same code as in reexec/, where a test compares it with `Receipts.recover` on a
+    devnet (reexec/tests/test_regressions.py). Here: the four forms that the contract refuses and this function took. The function is taken out
+    of its file, because the module needs the prototype's own engine library, which zk/ does not build."""
+    import ast
+    import types
+    Account = pytest.importorskip("eth_account").Account
+    path = os.path.join(HERE, "..", "third_party", "intllm-verify", "py", "ivl", "game.py")
+    with open(path) as fh:
+        body = ast.parse(fh.read()).body
+    keep = [n for n in body if (isinstance(n, ast.FunctionDef) and n.name in ("k256", "sign", "signer")) or (isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "HALF")]
+    game = {"Account": Account, "T": types.SimpleNamespace(keccak=pt.keccak)}
+    exec(compile(ast.Module(keep, []), path, "exec"), game)
+    order = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+    acct = Account.from_key(pt.keccak(b"a key for this test only"))
+    dom, h = pt.keccak(b"some domain"), pt.keccak(b"some receipt or voucher")
+    good = game["sign"](acct, dom, h)
+    r, s, v = good[:32], int.from_bytes(good[32:64], "big"), good[64]
+    assert game["signer"](dom, h, good) == acct.address
+    taken = [name for name, sig in {"v = 0 or 1": good[:64] + bytes([v - 27]), "the larger s": r + (order - s).to_bytes(32, "big") + bytes([55 - v]),
+                                    "v = 35 or 36": good[:64] + bytes([v + 8]), "v = 37 or 38": good[:64] + bytes([v + 10])}.items()
+             if game["signer"](dom, h, sig) is not None]
+    assert not taken, "signer takes: " + "; ".join(taken)
