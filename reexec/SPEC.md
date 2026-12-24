@@ -199,7 +199,7 @@ shift can reach the point where they differ.
 | Bond | Slashed in full, once: 10% to whoever proved the fault, 90% burned. Withdrawal after the unbonding time |
 | Payment channel | One per client and provider, cumulative vouchers bound to an epoch, so a voucher of a closed channel is worth nothing in the next |
 | `equivocation` | Two signed receipts for one request with different contents. A copy that differs only in its time is no fault |
-| `demandOutput`, `revealOutput`, `outputTimeout` | Within the dispute window, once per receipt and provider. The client deposits what publishing may cost; the provider gets back his base fee and no more, so neither side gains by making the other use the chain. 58,592 gas for 32 tokens |
+| `demandOutput`, `revealOutput`, `outputTimeout` | Within the dispute window, once per receipt and provider. The client deposits what publishing may cost; the provider gets back his base fee and no more, so neither side gains by making the other use the chain. The client's account gets 10,000 gas to take the rest of the deposit; if that is not enough, the rest is burned. 58,592 gas for 32 tokens |
 
 Nothing is posted per request.
 

@@ -30,10 +30,25 @@ Model: TinyLlama-1.1B in a bit-exact integer form.
 
 Predictions and thresholds were written down before the measurements: [zk](zk/PREREGISTRATION.md), [reexec](reexec/PREREGISTRATION.md), [GPU](reexec/PREREGISTRATION_GPU.md). [HISTORY.md](HISTORY.md) says what the dates are worth.
 
+## Defects found after publication
+
+AI agents found six defects during follow-up work on the published code. All six are fixed, and each fix has a regression test that fails on the published commit `9b9f7ac`. No number in the table above changes, but one side measurement had a wrong label: [HISTORY.md](HISTORY.md#2026-12-24-six-defects-fixed) has the details.
+
+| What was wrong | Who is affected | Fixed in |
+| --- | --- | --- |
+| **`zk/`: false proofs were possible for larger models.** With a context of 1,024 tokens or more, with a width of 4,096 at 512 tokens, or with a width of 8,192 or more, one check in the normalisation step no longer pinned down the result. A provider could prove a wrong answer, and the verifier accepted it. Prover, verifier and contract now refuse such models. | Whoever checked proofs for a model of that size. The shipped ones are smaller and not affected. | `f94b429` |
+| **`reexec/`: two different signature checks.** The Python code accepted four forms of a signature that the contract refuses. A provider could give out receipts that count for nothing on chain, and a client could pay with vouchers that nobody can cash. | Clients and providers who relied on the Python check | `f0b9a1f` |
+| **Engine: weights of a model that was already gone.** A program that dropped one model and loaded another of the same shape could compute the second one with the first one's weights. Only on CPUs with AMX and AVX-512 VBMI. | Programs that load several models in turn | `e85f981` |
+| **Engine: two libraries mixed up.** `libivl.so`, loaded after `libspot.so`, called functions of `libspot.so` instead of its own. | Programs that load both. No script in this repository did. | `5879ae4` |
+| **`reexec/`: a client could waste the provider's gas.** When a provider has to reveal an answer on chain, the contract returns the rest of the deposit to the client. A client contract could burn nearly all the gas of that transaction, at the provider's cost. No bond was at risk. | Providers | `095ca1a` |
+| **`zk/`: the contracts called honest proofs invalid.** This happened for model shapes and settings that were never shipped. An escrow that trusts such an answer would take the deposit of an honest provider. The contracts now answer that they cannot decide. | Whoever registers a model of another shape. [PROTOCOL.md](zk/PROTOCOL.md#10-on-chain-erc-8535) lists what the contracts can judge. | `98c099f` |
+
 ## Limits
 
 - **Proving is slow next to GPU serving.** A proof takes roughly 15 times as long as one request in a batch of 32 on a T4: 0.85 s, estimated on 2 CPU cores, against 0.058 s.
 - A position can attend to at most 509 positions.
+- `zk/` takes contexts of at most 512 tokens and models at most 4,096 wide, at 512 tokens at most 2,048. Its contracts judge only shapes close to the shipped ones ([list](zk/PROTOCOL.md#10-on-chain-erc-8535)).
+- The proof for the chain has 312 KB. go-ethereum's transaction pool refuses transactions above 128 KB, so this proof cannot travel through a default public mempool. The check was only ever run on a local devnet.
 - Greedy decoding only.
 - One integer model of 1.1B parameters.
 - One edited token is caught with probability 0.8% per proof. Swapping the model or a layer changes every position.

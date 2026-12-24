@@ -21,7 +21,7 @@ on chain through an ERC-8535 adapter.
 | `tests/` | `test_proofs.py` (honest proofs), `test_attacks.py` (false statements, tampered proofs, cheating provers), `test_zk.py` (masking, budgets, uniformity), `test_chain.py` (Solidity against the native verifier on anvil, gas under the EIP-7825 cap); `fixtures/` (chain-profile proofs) |
 | `bench/` | the measurements of REPORT.md; results in `bench/results/*.json` |
 | `tools/` | `random_model.py` (random-weight models of the same family), `chain_fixtures.py`, `report_tables.py` (results table from the JSON files), `extrapolate.py` (X3 and the extrapolation to larger models), `sampling.py` (columns per request for a detection target, and their cost) |
-| `third_party/intllm-verify/` | the prototype this builds on: integer engine, exporter, recompute-based protocol (unchanged) |
+| `third_party/intllm-verify/` | the prototype this builds on: integer engine, exporter, recompute-based protocol. Unchanged but for five files fixed after publication, see [HISTORY.md](../HISTORY.md#2026-12-24-six-defects-fixed) |
 
 ## Set-up
 

@@ -3,7 +3,7 @@ Copyright (c) 2026 Ruslan Baiandin
 
 The code and text of this repository are under the MIT License (LICENSE), except for the parts listed below. Each part keeps its
 own licence files and SPDX headers. reexec/LICENSE and zk/third_party/intllm-verify/LICENSE are the MIT licences of the prototype
-that became reexec/; zk/ carries an unchanged copy of the parts it builds on.
+that became reexec/; zk/ carries a copy of the parts it builds on, unchanged but for five files named in HISTORY.md.
 
 1. forge-std: reexec/contracts/lib/forge-std/
    MIT or Apache-2.0, at your choice (LICENSE-MIT, LICENSE-APACHE in that directory). Release v1.18.0, unmodified.
