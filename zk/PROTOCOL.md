@@ -130,8 +130,39 @@ maxD, mD, exD, qD, qs, qw, qi, gs, gi, ga, m1, kf, li, mf, Tw, lnw, padw, jw, qr
 rescale a[2L], rotary q and k shifts srq[L], srk[L], softmax index sidx[L]. These shifts are public; they are a few bits per layer of
 information about the model. Prover, verifier and contract refuse a key with a > 10, srq or srk outside 0..17, sidx outside 5..11,
 xtmax outside 1..507, or kN, kP outside 1..14 (section 7.3), keys above the sizes of section 7.3, and keys whose shape they cannot handle (d, f and 2·KV·64 multiples of
-u, H · 64 = d, T a power of two, enough random cells for the queries); VERIFIED for the native side by
-`test_parameters_outside_the_unique_range`, by reading for the contract (`Shape.read`). The contract refuses many more shapes (section 10).
+u, H · 64 = d, KV a divisor of H, T a power of two, enough random cells for the queries); VERIFIED for the native side by
+`test_parameters_outside_the_unique_range` and `test_no_key_stops_the_verifier`, for KV in the contract by
+`test_key_value_heads_that_do_not_divide_the_heads_are_refused_by_the_contract`, for the rest of it by reading (`Shape.read`). The contract
+refuses many more shapes (section 10).
+
+**Ranges.** A client gets the key from the provider. So prover and verifier check every integer before they compute with it, since commit
+`cc5494b` (`Pub::ints` and `Pub::relations` in `prover/circuit.h`, `key_sizes` in `prover/commit.h`). The rules above and section 7.3 are
+tighter for some of them.
+
+| Integers | Range |
+| --- | --- |
+| ub, L | 6..14, 1..128 |
+| d, f | 64..2^14, 64..2^16; d/u a power of two |
+| H, KV | 1..256 |
+| V, bos | 1..2^20, 0..V − 1 |
+| T, Tw | powers of two from 2 to 2^13, T ≤ Tw, H · T a multiple of u |
+| m1, lc, ln | ub ≤ m1 ≤ lc ≤ ln ≤ 24, lc ≤ m1 + 10 |
+| padU, padD | 1..2^18; padU · u ≥ qs + 16, padD · u ≥ mD · qD; 2^(lc − ub) − padU a positive multiple of al |
+| maxD, mD, qD, qs, qw, qi, qr | 1..2^12 |
+| exD, li, kf, mf | 0..18, 0..18, 1..10, 4..16 |
+| gs, gi, ga | 0..64 |
+| lnw, padw, jw, al | 6..24, a multiple of u up to 2^24, 0..8, 1..64 |
+
+No code has more than 2^24 positions: this also limits the longest request and the folded row of the registration proof.
+
+**Work.** Ranges alone do not limit what a key costs its verifier. Over all its columns a proof has at most 2^22 units of witness cells and
+2^22 units of lookups, and it has at most 2^16 rows. Its requests hold at most 2^23 units of keys and values, and so do the requests of its
+columns, counted once for each column. The number of weight tiles, times one plus the tiles per table column, is at most 2^24. With 64
+columns at T = 512 the 1.1B model uses 13%, 14%, 3%, 9% and 0.05% of these. VERIFIED by a search with random keys that hang together, random
+proofs, and the cryptographic checks left out: the costliest statement took less than 5 s and 1.1 GB on 2 CPU cores.
+
+A key within these rules can still be a weak one. The number of queries and the bits of proof of work are the provider's choice, and the
+verifier does not judge them. `security` in `py/spotzk/core.py` computes what they are worth.
 
 ### 3.2 Witness of a column
 
@@ -521,10 +552,10 @@ The contracts add up tables that are cut for the shipped shape. `Shape.read` ref
 | 2 ≤ L ≤ (u − 1)/2 | at least two layers | `SpotAlgebra2._layers8`, `_projectionWeights`: tables with two halves, blocks of 32 units |
 | L · au a multiple of 8 | an even number of layers at T = 64; from T = 128 on no restriction | `SpotAlgebra2._heads`: attention in blocks of 8 units |
 | T = 64, 128, 256 or 512, T ≤ u, d · 2^18 + 2^(2 SR) ≤ p | contexts up to a quarter of the width; at T = 512 only d = 2,048 | section 7.3 |
-| H = d/64, 128 KV a multiple of u | heads of 64 dimensions. In every model the exporter makes, KV divides H; keys with another KV are not refused and were not tested | layout |
+| H = d/64, KV a divisor of H, 128 KV a multiple of u | heads of 64 dimensions, and every key-value head serves the same number of them. A KV that does not divide H is refused since commit `cc5494b`, by the native verifier too | layout |
 | 5 ≤ lc − ub ≤ 8 | rows of the main matrices of 32 to 256 units | `SpotAlgebra._matrices`: 1 to 8 blocks of 32 units |
 | m1 ≥ ub + 3 | rows of a request of at least 8 units | `SpotAlgebra._matrices`: `F.eqSplit` needs three variables |
-| mf ≥ 4 | a last vector of at least 16 elements | `SpotAdapter._last` |
+| mf ≥ 4 | a last vector of at least 16 elements. Prover and native verifier ask for it too, since commit `839863b` | `SpotAdapter._last` |
 | kf ≤ mf + 1 | no inner level shorter than the step that folds it | `SpotAdapter._levels` |
 | padU = 8, al = 8, jw = 0, at least 1 bit in each proof of work | as shipped | layout, `SpotAdapter._pow` |
 
@@ -538,8 +569,9 @@ honest provider. Since commit `98c099f` the answer is Unverifiable.
 VERIFIED by a search over random models and random settings. 357 admitted keys got an answer (353 shapes: every T, width, fu and
 lc − ub of the list, 2 to 63 layers): 864 honest and 1,465 false proofs, and not one verdict that differs from the native
 verifier's. For 66 more admitted keys no request that was tried fitted a row or could be proven. 248 keys outside the list were all
-refused. At widths 2,048 and 4,096 the search used an engine changed for more key-value heads and longer rows. A small version of the
-search is a regression test (`test_no_honest_proof_is_called_invalid`).
+refused. At widths 2,048 and 4,096 the search used an engine changed for more key-value heads and longer rows (the engine here has room for
+more than 16 key-value heads since commit `1e1524a`). A small version of the search is a regression test
+(`test_no_honest_proof_is_called_invalid`).
 
 Whether a **false** proof could have passed for the shapes refused now was only tested in a simple way: 516 altered proofs under
 100 such keys (another next token, one flipped bit, one wrong cell), none accepted by the contracts of `9b9f7ac`. Nobody tried to build a
@@ -580,7 +612,8 @@ not check the algebra contracts line by line, the proximity theorems for these e
 7. A dispute publishes the token sequence (6.3).
 8. Glamsterdam pricing (10).
 9. Sizes: T ≤ 512, and d ≤ 4,096, at T = 512 only d ≤ 2,048 (7.3). Larger models need range checks with other limbs. The contracts judge
-   only the keys listed in section 10. The integer engine itself takes no matrix row longer than 8,192.
+   only the keys listed in section 10. The integer engine itself takes no matrix row longer than 8,192, and only heads of 64 values: so at
+   most 128 key-value heads.
 10. The proof for the chain has 312 KB. go-ethereum's transaction pool refuses transactions above 128 KB (`txMaxSize` in
     `core/txpool/legacypool`, read in v1.17.1), so this proof cannot travel through a default public mempool. The check was only ever run
     on a local devnet.

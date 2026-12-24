@@ -32,7 +32,7 @@ Predictions and thresholds were written down before the measurements: [zk](zk/PR
 
 ## Defects found after publication
 
-AI agents found six defects during follow-up work on the published code. All six are fixed, and each fix has a regression test that fails on the published commit `9b9f7ac`. No number in the table above changes, but one side measurement had a wrong label: [HISTORY.md](HISTORY.md#2026-12-24-six-defects-fixed) has the details.
+AI agents found nine defects during follow-up work on the published code. All nine are fixed, and each fix has a regression test that fails on the published commit `9b9f7ac`. No number in the table above changes, but one side measurement had a wrong label: [HISTORY.md](HISTORY.md#2026-12-24-nine-defects-fixed) has the details.
 
 | What was wrong | Who is affected | Fixed in |
 | --- | --- | --- |
@@ -42,6 +42,9 @@ AI agents found six defects during follow-up work on the published code. All six
 | **Engine: two libraries mixed up.** `libivl.so`, loaded after `libspot.so`, called functions of `libspot.so` instead of its own. | Programs that load both. No script in this repository did. | `5879ae4` |
 | **`reexec/`: a client could waste the provider's gas.** When a provider has to reveal an answer on chain, the contract returns the rest of the deposit to the client. A client contract could burn nearly all the gas of that transaction, at the provider's cost. No bond was at risk. | Providers | `095ca1a` |
 | **`zk/`: the contracts called honest proofs invalid.** This happened for model shapes and settings that were never shipped. An escrow that trusts such an answer would take the deposit of an honest provider. The contracts now answer that they cannot decide. | Whoever registers a model of another shape. [PROTOCOL.md](zk/PROTOCOL.md#10-on-chain-erc-8535) lists what the contracts can judge. | `98c099f` |
+| **Engine: too little room for some models.** With more than 16 key-value heads, the engine wrote past the end of an array at every token. With more than 13 heads sharing one key-value head, it did so when `reexec/` committed to a run. The engine now has room for every model it loads and refuses the others. | Whoever runs other models with it. The shipped ones have 4 and 2 key-value heads, shared by 8 and 2 heads each. | `1e1524a` |
+| **`zk/`: a bad key could stop the verifier.** A client gets the key from the provider, and the verifier computed with its numbers before it checked them. Some keys made it crash, never answer, or ask for more than 12 GB of memory. Every number is now checked first. | Clients who check proofs from a provider they do not trust | `cc5494b` |
+| **`zk/`: one setting made the prover crash.** With the setting `mf` below 4, the prover wrote past the end of its arrays. The contract refused such a key, but the prover and the verifier took it. Now all three refuse it. | Providers who choose their own settings. The shipped values are 5, 8 and 9. | `839863b` |
 
 ## Limits
 

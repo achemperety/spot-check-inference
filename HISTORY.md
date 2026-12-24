@@ -30,7 +30,7 @@ The three files are byte-identical to the originals.
 
 ## Changes after publication
 
-### 2026-12-24: six defects fixed
+### 2026-12-24: nine defects fixed
 
 AI agents (Claude) found these defects during follow-up work on the published commit `9b9f7ac`. Each fix has a regression test, in `reexec/tests/test_regressions.py` or `zk/tests/test_regressions.py`, that fails on `9b9f7ac`. The test for the third defect needs a CPU with AMX, AVX-512 VBMI and AVX-512 VNNI. Elsewhere the defect cannot show, and the test says that it was skipped.
 
@@ -42,12 +42,15 @@ AI agents (Claude) found these defects during follow-up work on the published co
 | `5879ae4` | `libivl.so`, loaded after `libspot.so`, called functions of `libspot.so`. | `reexec/engine/engine.c`, `commit.c`, `keccak.h` and their copies, `zk/prover/keccak.h`, `zk/py/spotzk/core.py` |
 | `095ca1a` | In `revealOutput`, a client contract could burn the provider's gas. | `reexec/contracts/src/Escrow.sol` |
 | `98c099f` | The contracts of `zk/` called honest proofs invalid for model shapes and settings that were never shipped. | `zk/contracts/src/Shape.sol` |
+| `1e1524a` | The engine wrote past the end of an array for models with more than 16 key-value heads, and in the commitment of scheme v2 for models with more than 13 heads to one key-value head. | `reexec/engine/engine.c`, `commit.c`, `reexec/py/ivl/engine.py` and their copies |
+| `cc5494b` | The verifier of `zk/` computed with the integers of a key before it checked them. Some keys made it crash, never answer, or ask for more than 12 GB of memory; others made no sense and were accepted, such as a number of key-value heads that does not divide the heads. | `capi.cpp`, `circuit.h`, `code.h`, `commit.h`, `levels.h`, `open.h` and `setup.h` in `zk/prover/`, `zk/py/spotzk/core.py`, `zk/contracts/src/Shape.sol` |
+| `839863b` | With `mf` below 4 the prover of `zk/` wrote past the end of its arrays and crashed. The contract refused such a key, the prover and the native verifier accepted it. | `zk/prover/circuit.h` |
 
 **The copy of intllm-verify in `zk/third_party/intllm-verify/` is no longer unchanged.** Five files are different now: `engine/engine.c`, `engine/commit.c`, `engine/keccak.h`, `py/ivl/engine.py` and `py/ivl/game.py`. Each is identical to its counterpart in `reexec/`.
 
 **Two contracts have new code.**
 
-- `SpotShape` grows from 6,303 to 6,523 bytes. Each proof check on chain costs 522 gas more. Its code hash was `0xb8c8e9e85dfe7dc0e49464b7b6ac953f69d9f5f995f99af09221e8bb6ee4bbff` and is now `0xd22a7fcbca671b69da7a519945ea22b0e6ec366a50088c1dd44978f3c1506d23`. Deployed with CREATE2 it gets another address, so `SpotAlgebra`, which holds that address, gets another code hash too, and every verifier another id.
+- `SpotShape` grows from 6,303 to 6,539 bytes. Each proof check on chain costs 596 gas more: 522 for the first and the sixth defect, 74 for the eighth. Its code hash was `0xb8c8e9e85dfe7dc0e49464b7b6ac953f69d9f5f995f99af09221e8bb6ee4bbff` and is now `0x7a7c7f5437375237476fde4e8b7d44641f21a184a9d78a61c13fd37514917357`. Deployed with CREATE2 it gets another address, so `SpotAlgebra`, which holds that address, gets another code hash too, and every verifier another id.
 - `Escrow` grows from 9,756 to 9,798 bytes. With an ordinary account as the client, a forced reveal costs 23 gas less, and 9 less for each leaf of 32 tokens after the first. A client contract now gets 10,000 gas to take the rest of its deposit; if that is not enough, the rest is burned.
 
 **Compared with `9b9f7ac` and unchanged:** the three pre-registrations, all recorded results, the saved proofs byte for byte, and all other text of this file. A weight commitment made before the fixes stays valid: the new prover proves from it, and the old and the new verifier both accept.
@@ -83,7 +86,10 @@ The report compares proofs with the faster of the two rows, so it always used a 
 3. *Packed weights.* Two scripts load a model after dropping another one. The first is `serving.py`, see above. The second is `zk/bench/x3_random.py` with its five random models, and its numbers stand. Its loading was repeated at `9b9f7ac`: no matrix came to lie where one of the same shape had been, and every model gave the same rows with and without packed weights. A mix-up would also have shown: with another model's weights the prover finds a contradiction and stops (tried on the tiny model), but all 15 recorded proofs were made and accepted. `zk/bench/detection.py`, `reexec/bench/chain.py` and `reexec/bench/attacks.py` hold two models at the same time, so the two have different addresses. All other scripts load one model.
 4. *Libraries.* No script loads both `libspot.so` and `libivl.so`. Besides, both held the same code, so a mixed call gave the right result.
 5. *Reveal.* The recorded 58,592 gas are for an ordinary account as the client and for the old code.
-6. *Shapes.* Only the two shipped keys were ever checked on chain, tiny at T = 64 and 1.1B at T = 128. Both meet all conditions of the new check. With 522 gas more, a check still costs 16.14 to 16.19 M gas.
+6. *Shapes.* Only the two shipped keys were ever checked on chain, tiny at T = 64 and 1.1B at T = 128. Both meet all conditions of the new check. With 596 gas more, a check still costs 16.14 to 16.19 M gas.
+7. *Key-value heads.* Every model that was measured has 2 or 4 key-value heads, each shared by 2 to 8 heads. The engine had room for all of them. The GPU engine refuses more than 4 by itself.
+8. *Keys.* Every key in the measurements was made by the prover of this repository, and all of them are still accepted. The verifier takes as long as before. `make tables` gives the same tables from the recorded results, the extrapolation included.
+9. *The setting `mf`.* The presets have 5, 8 and 9.
 
 ## Commits of intllm-verify (`reexec/`)
 
