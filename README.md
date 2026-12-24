@@ -32,7 +32,7 @@ Predictions and thresholds were written down before the measurements: [zk](zk/PR
 
 ## Defects found after publication
 
-AI agents found nine defects during follow-up work on the published code. All nine are fixed, and each fix has a regression test that fails on the published commit `9b9f7ac`. No number in the table above changes, but one side measurement had a wrong label: [HISTORY.md](HISTORY.md#2026-12-24-nine-defects-fixed) has the details.
+AI agents found eleven defects during follow-up work on the published code. All eleven are fixed, and each fix has a regression test that fails on the published commit `9b9f7ac`. No number in the table above changes, but one side measurement had a wrong label: [HISTORY.md](HISTORY.md#2026-12-24-eleven-defects-fixed) has the details.
 
 | What was wrong | Who is affected | Fixed in |
 | --- | --- | --- |
@@ -45,6 +45,8 @@ AI agents found nine defects during follow-up work on the published code. All ni
 | **Engine: too little room for some models.** With more than 16 key-value heads, the engine wrote past the end of an array at every token. With more than 13 heads sharing one key-value head, it did so when `reexec/` committed to a run. The engine now has room for every model it loads and refuses the others. | Whoever runs other models with it. The shipped ones have 4 and 2 key-value heads, shared by 8 and 2 heads each. | `1e1524a` |
 | **`zk/`: a bad key could stop the verifier.** A client gets the key from the provider, and the verifier computed with its numbers before it checked them. Some keys made it crash, never answer, or ask for more than 12 GB of memory. Every number is now checked first. | Clients who check proofs from a provider they do not trust | `cc5494b` |
 | **`zk/`: one setting made the prover crash.** With the setting `mf` below 4, the prover wrote past the end of its arrays. The contract refused such a key, but the prover and the verifier took it. Now all three refuse it. | Providers who choose their own settings. The shipped values are 5, 8 and 9. | `839863b` |
+| **`zk/`: hidden weights could reach the public key.** The key goes to every client. It holds a table with one row for each of T positions. If the model file had fewer positions than T, the prover filled the missing rows with what comes next in the file, and that includes the model's weights. It now refuses such a T. No published key is affected: all 35 in this repository were checked. | Providers who made a key with a T above the number of positions in their model file. That number is 512 unless they chose another, so their keys for T = 1,024 and 2,048 hold weights. | `dbeb43d` |
+| **`reexec/`: scheme v1 lost parts of wide models.** The older of the two commitment schemes has room for rows of 4,096 values. In wider models the rows overlapped: at a width of 8,192, half of the attention outputs and of the residual rows could change without changing the commitment. It now refuses such models. The contracts use scheme v2, which is not affected. | Whoever used scheme v1 with a model wider than 4,096. No script in this repository did. | `f9fc435` |
 
 ## Limits
 

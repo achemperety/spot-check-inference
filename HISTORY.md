@@ -30,7 +30,7 @@ The three files are byte-identical to the originals.
 
 ## Changes after publication
 
-### 2026-12-24: nine defects fixed
+### 2026-12-24: eleven defects fixed
 
 AI agents (Claude) found these defects during follow-up work on the published commit `9b9f7ac`. Each fix has a regression test, in `reexec/tests/test_regressions.py` or `zk/tests/test_regressions.py`, that fails on `9b9f7ac`. The test for the third defect needs a CPU with AMX, AVX-512 VBMI and AVX-512 VNNI. Elsewhere the defect cannot show, and the test says that it was skipped.
 
@@ -45,8 +45,12 @@ AI agents (Claude) found these defects during follow-up work on the published co
 | `1e1524a` | The engine wrote past the end of an array for models with more than 16 key-value heads, and in the commitment of scheme v2 for models with more than 13 heads to one key-value head. | `reexec/engine/engine.c`, `commit.c`, `reexec/py/ivl/engine.py` and their copies |
 | `cc5494b` | The verifier of `zk/` computed with the integers of a key before it checked them. Some keys made it crash, never answer, or ask for more than 12 GB of memory; others made no sense and were accepted, such as a number of key-value heads that does not divide the heads. | `capi.cpp`, `circuit.h`, `code.h`, `commit.h`, `levels.h`, `open.h` and `setup.h` in `zk/prover/`, `zk/py/spotzk/core.py`, `zk/contracts/src/Shape.sol` |
 | `839863b` | With `mf` below 4 the prover of `zk/` wrote past the end of its arrays and crashed. The contract refused such a key, the prover and the native verifier accepted it. | `zk/prover/circuit.h` |
+| `dbeb43d` | The prover of `zk/` accepted a T above the number of positions of the model. The rotary tables in the key, which every client gets, then held what follows them in the model file. So hidden weights could reach the public key. | `zk/prover/capi.cpp`, `zk/py/spotzk/core.py` |
+| `f9fc435` | The tree of scheme v1 of `reexec/` has no room for rows of more than 4,096 values. For wider models leaves shared a slot, and the root did not cover all of them. | `reexec/py/ivl/v1.py` and its copy |
 
-**The copy of intllm-verify in `zk/third_party/intllm-verify/` is no longer unchanged.** Five files are different now: `engine/engine.c`, `engine/commit.c`, `engine/keccak.h`, `py/ivl/engine.py` and `py/ivl/game.py`. Each is identical to its counterpart in `reexec/`.
+**A key made before `dbeb43d` can hold weights of the model.** This can only be if its T is above the number of positions in the model file (`N` in the header of the file; the exporter writes 512 unless `--npos` says otherwise). At `9b9f7ac` a key of the 1.1B model held 57,344 bytes of the first weight matrix at T = 1,024 and 311,296 bytes at T = 2,048. No published key is affected, see point 10 below.
+
+**The copy of intllm-verify in `zk/third_party/intllm-verify/` is no longer unchanged.** Six files are different now: `engine/engine.c`, `engine/commit.c`, `engine/keccak.h`, `py/ivl/engine.py`, `py/ivl/game.py` and `py/ivl/v1.py`. Each is identical to its counterpart in `reexec/`.
 
 **Two contracts have new code.**
 
@@ -90,6 +94,8 @@ The report compares proofs with the faster of the two rows, so it always used a 
 7. *Key-value heads.* Every model that was measured has 2 or 4 key-value heads, each shared by 2 to 8 heads. The engine had room for all of them. The GPU engine refuses more than 4 by itself.
 8. *Keys.* Every key in the measurements was made by the prover of this repository, and all of them are still accepted. The verifier takes as long as before. `make tables` gives the same tables from the recorded results, the extrapolation included.
 9. *The setting `mf`.* The presets have 5, 8 and 9.
+10. *Positions.* The scripts of this repository give every model 512 positions, and no key in the measurements has a T above 512. All 35 keys in this repository were checked number by number, 8 in `zk/tests/fixtures/` and 27 in `zk/bench/results/proofs/`. Each row of both rotary tables is what the formula gives for its position. Every other number is a size or a static shift of the model, a setting of a preset, or the root of the weight commitment. None of them holds weights.
+11. *Scheme v1.* No run used a model wider than 2,048. `extrapolation.json` in `reexec/results/` also counts v1's bytes per cell for widths of 5,120 and 8,192. That count follows from the length of the rows; v1 as built cannot commit to them. The report extrapolates v2 only.
 
 ## Commits of intllm-verify (`reexec/`)
 

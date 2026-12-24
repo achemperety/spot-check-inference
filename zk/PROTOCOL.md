@@ -155,6 +155,10 @@ tighter for some of them.
 
 No code has more than 2^24 positions: this also limits the longest request and the folded row of the registration proof.
 
+T is also at most the number of positions of the model, because the key holds T rows of the model's rotary tables. Only the prover sees the
+model, so only the prover checks this. It refuses a larger T since commit `dbeb43d`; before, the missing rows were filled with what follows the
+tables in the model file, weights among it.
+
 **Work.** Ranges alone do not limit what a key costs its verifier. Over all its columns a proof has at most 2^22 units of witness cells and
 2^22 units of lookups, and it has at most 2^16 rows. Its requests hold at most 2^23 units of keys and values, and so do the requests of its
 columns, counted once for each column. The number of weight tiles, times one plus the tiles per table column, is at most 2^24. With 64
