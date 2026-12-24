@@ -25,6 +25,12 @@ contract Escrow {
     bytes32 internal constant VOUCHER = keccak256("Voucher(address client,address provider,uint256 epoch,uint256 total)");
     uint40 internal constant DONE = type(uint40).max;
     address internal constant BURN = 0x000000000000000000000000000000000000dEaD;
+    /// @dev Gas for the client's account when `revealOutput` returns the rest of his deposit, on top of the 2,300 that come with any payment. The provider
+    /// must make that call or lose his bond, and is paid back a fixed amount for it, so the client's account must not decide what it costs: with all
+    /// gas passed on, a client contract could spend the provider's whole gas limit. 10,000 lets a wallet contract behind a proxy take the money
+    /// (a storage read, a delegated call and an event: about 6,500 by the gas schedule, not measured); a client whose account wants more loses
+    /// that rest, as an account that refuses money always did.
+    uint256 internal constant REST_GAS = 10_000;
 
     uint256 public immutable unbonding;
     uint256 public immutable moveTime;
@@ -186,7 +192,7 @@ contract Escrow {
         emit OutputRevealed(h, leaves);
         uint256 price = block.basefee < priceCap ? block.basefee : priceCap;
         _payOrBurn(msg.sender, g * price);
-        _payOrBurn(d.client, g * (priceCap - price));
+        _payOrBurn(d.client, g * (priceCap - price), REST_GAS);
     }
 
     /// @dev Root of the 4-ary token tree from its last `n` leaves. What lies to their right is empty by construction.
@@ -236,6 +242,13 @@ contract Escrow {
     /// @dev Money that is due to somebody else: a recipient who refuses it cannot block a slash or a deadline.
     function _payOrBurn(address to, uint256 a) internal {
         (bool ok,) = to.call{value: a}("");
+        if (!ok) { (ok,) = BURN.call{value: a}(""); }
+    }
+
+    /// @dev The same with a limit on the recipient's gas: for money that the caller is made to send to somebody who may wish him ill. `_slash` and
+    /// `outputTimeout` need none: there the money goes to the party the call is made for, who can make it himself, and nobody has to make it for him.
+    function _payOrBurn(address to, uint256 a, uint256 gasLimit) internal {
+        (bool ok,) = to.call{value: a, gas: gasLimit}("");
         if (!ok) { (ok,) = BURN.call{value: a}(""); }
     }
 }

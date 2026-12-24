@@ -163,3 +163,44 @@ for build in ("libivl.so", "libivl_sse2.so", "libivl_clang.so"):
     r = subprocess.run([sys.executable, "-c", code, decoy(str(tmp_path)), os.path.join(tiny_dir, "tiny.imodel")], capture_output=True, text=True,
                        env=dict(os.environ, PYTHONPATH=py))
     assert r.returncode == 0 and r.stdout.split() == [want] * 3, r.stderr[-300:]
+
+
+# ---------------------------------------------------------------- defect 5: a client could make the forced reveal as expensive as he liked
+@pytest.fixture(scope="module")
+def net(side):
+    chain = pytest.importorskip("ivl.chain")
+    try:
+        chain.tool("forge"), chain.tool("anvil")
+    except RuntimeError as e:
+        pytest.skip(str(e))
+    from ivl.game import Net
+    n = Net(side.P)
+    yield n
+    n.close()
+
+
+def test_a_client_cannot_make_the_forced_reveal_expensive(net, side):
+    """`revealOutput` pays the rest of the client's deposit to the client, in the provider's transaction, and passed all its gas on. A client that is
+    a contract could spend it: the provider, who must reveal or lose his bond, paid for whatever gas limit he had set. Now the client's account gets
+    10,000 gas (Escrow.REST_GAS). Two such clients: one spends what it gets and takes the money, one never returns, so that its money is burned."""
+    from ivl import tree as T
+    e, c, w3 = net.escrow.functions, net.ch, net.ch.w3
+    prompt, n = 60, side.n
+    first = prompt >> 5
+    leaves = b"".join(side.tok.data[i].tobytes() for i in range(first, (n >> 5) + 1))
+    left = T.tail_proof(side.tok, first)
+    burn = "0x000000000000000000000000000000000000dEaD"
+    c.send(e.openChannel(net.prov.address), net.client.address)                     # nothing; only so that the next blocks have a base fee to read
+    for k, takes in enumerate((True, False)):
+        rc, sig = net.receipt(side.tok, side.tree, n, prompt, request=bytes([0x51 + k]) * 32)
+        fee = net.deposit_for(rc)
+        client = c.deploy("WastefulClient", takes)
+        c.send(client.functions.demand(net.escrow.address, net.escrow.encode_abi("demandOutput", (net.P.root, rc, sig))), net.client.address, value=fee)
+        b0, b1 = w3.eth.get_balance(client.address), w3.eth.get_balance(burn)
+        r = c.send(e.revealOutput(net.P.root, rc, net.prov.address, leaves, left), net.prov.address)
+        est, base = e.revealGas(rc).call()[0], w3.eth.get_block(r["blockNumber"]).baseFeePerGas
+        rest = fee - est * base
+        assert rest > 0 and (w3.eth.get_balance(client.address) - b0, w3.eth.get_balance(burn) - b1) == ((rest, 0) if takes else (0, rest))
+        # what the provider is paid back for (est) has room for a plain client; a hostile one adds its 10,000, and the burning of its money if it
+        # refuses it: a payment (9,000) to an account that is touched for the first time (2,600) and, on a new chain, does not exist yet (25,000)
+        assert r["gasUsed"] <= est + 10_000 + (0 if takes else 36_600), (takes, r["gasUsed"], est)
