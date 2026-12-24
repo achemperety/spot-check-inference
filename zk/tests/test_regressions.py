@@ -2,6 +2,7 @@
 published commit 9b9f7ac."""
 import ctypes
 import gc
+import glob
 import json
 import os
 import shutil
@@ -509,3 +510,56 @@ def test_a_last_vector_of_fewer_than_16_elements_is_refused(tiny_path):
         with pytest.raises(ValueError):
             sz.Prover(m, "tiny", T=64, mf=mf)
     sz.lib().sz_free(sz.vp(sz.Prover(m, "tiny", T=64, mf=4).h))
+
+
+# ---------------------------------------------------------------- defect 10: a key that held weights of the model
+UNREADABLE = """
+import ctypes as C, mmap, sys
+sys.path.insert(0, "py")
+import numpy as np
+import spotzk as sz
+libc, m = C.CDLL(None), sz.load_model(sys.argv[1])
+libc.mmap.restype, libc.mmap.argtypes = C.c_void_p, [C.c_void_p, C.c_size_t, C.c_int, C.c_int, C.c_int, C.c_long]
+m.c.cos_ = m.c.sin_ = libc.mmap(None, 1 << 20, 0, mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS, -1, 0)
+z = np.zeros((m.L, m.KV, 64), np.int16)
+try:
+    sz.Prover(m, "tiny", T=256)
+except ValueError:
+    print("refused")
+if not sz.lib().sz_new(m.ref, C.byref(sz.CParams(**dict(sz.PRESETS["tiny"], T=256))), sz.ptr(z), sz.ptr(z)):
+    print("refused")
+"""
+
+
+def rotary_tables(path):
+    """Both tables as the model file holds them, from their first byte to their last."""
+    from ivl.engine import read_header
+    hdr, base = read_header(path)
+    return [np.fromfile(path, i["dtype"], int(np.prod(i["shape"])), offset=base + i["offset"]).reshape(i["shape"]) for i in (hdr["tensors"][k] for k in ("cos", "sin"))]
+
+
+def test_a_key_holds_rows_of_the_rotary_tables_and_nothing_else(tiny_path, tmp_path):
+    """A key holds the first T rows of the model's rotary tables. The prover also took a T above the model's number of positions and copied what follows the
+    tables in the model file: with 64 positions and T = 256, 24,576 bytes of the first weight matrix. Now it refuses, before it reads the tables: in the
+    second step they lie in memory that nobody may read."""
+    import random_model
+    short = random_model.make("short", 1000, 256, 704, 2, 4, 2, str(tmp_path), npos=64)
+    m = sz.load_model(short)
+    for T in (128, 256):
+        with pytest.raises(ValueError):
+            sz.Prover(m, "tiny", T=T)
+    r = python(UNREADABLE, short)
+    assert r.stdout.split() == ["refused"] * 2, (r.returncode, r.stdout, r.stderr[-300:])
+    for path, T in ((short, 32), (short, 64), (tiny_path, 64), (tiny_path, 256)):
+        pr = sz.Prover(sz.load_model(path), "tiny", T=T)
+        pub = pr.public()
+        for k, own in zip(("cos", "sin"), rotary_tables(path)):
+            assert pub[k].dtype == np.int16 and pub[k].shape == (T, 64) and np.array_equal(pub[k], own[:T]), (path, T, k)
+        sz.lib().sz_free(sz.vp(pr.h))
+    # with heads of 64 values and the usual base of 10,000 the tables are the same for every model: every key in this repository must hold rows of these
+    keys = glob.glob(os.path.join(HERE, "fixtures", "*.npz")) + glob.glob(os.path.join(ZK, "bench", "results", "proofs", "*.npz"))
+    assert len(keys) >= 35
+    for path in keys:
+        z = np.load(path)
+        for k, own in zip(("cos", "sin"), rotary_tables(tiny_path)):
+            assert z[k].shape == (z["pub"][IX["T"]], 64) and np.array_equal(z[k], own[:len(z[k])]), (path, k)

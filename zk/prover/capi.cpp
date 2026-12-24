@@ -24,8 +24,9 @@ static bool statement_ok(const Pub &p, const Stmt &st) {                  // pla
     i64 nr = 0, nc = 0; for (auto &r : st.r) nr += r.n; for (auto &c : st.c) nc += st.r[(size_t)c.rq].n; return (u64)std::max(nr, nc) * (u64)(p.L * p.kvu) <= 2 * MOST;      // units of keys and values that the checks run over
 }
 extern "C" {
+// The key holds the first T rows of the model's rotary tables. A model with fewer positions has no such rows, and what follows its tables in memory are its weights
 Ctx *sz_new(const Model *m, const Params *q, const int16_t *K0, const int16_t *V0) {
-    try { auto c = std::make_unique<Ctx>(); c->m = m; c->p = make_pub(*m, *q); c->init(m->cos_, m->sin_); Layout y(c->p, 1, 4); c->mv = build_mv(*m, c->p, y, K0, V0); c->tf = std::make_unique<TabCache>(c->p, y, &c->mv); c->y1 = std::make_unique<Layout>(c->p, 1, 4); c->wv = std::make_unique<WeightView>(*m, c->p, c->mv, *c->y1, *c->tw); return c.release(); } catch (const std::exception &e) { fprintf(stderr, "sz_new: %s\n", e.what()); return nullptr; }
+    try { if (q->T > m->N) Pub::refuse("T = " + std::to_string(q->T) + ", but the model has only " + std::to_string(m->N) + " positions"); auto c = std::make_unique<Ctx>(); c->m = m; c->p = make_pub(*m, *q); c->init(m->cos_, m->sin_); Layout y(c->p, 1, 4); c->mv = build_mv(*m, c->p, y, K0, V0); c->tf = std::make_unique<TabCache>(c->p, y, &c->mv); c->y1 = std::make_unique<Layout>(c->p, 1, 4); c->wv = std::make_unique<WeightView>(*m, c->p, c->mv, *c->y1, *c->tw); return c.release(); } catch (const std::exception &e) { fprintf(stderr, "sz_new: %s\n", e.what()); return nullptr; }
 }
 void sz_free(Ctx *c) { delete c; }
 const char *sz_msg(Public *c) { return c->msg.c_str(); }

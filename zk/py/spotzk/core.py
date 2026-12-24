@@ -26,7 +26,7 @@ class CCol(C.Structure):
     _fields_ = [(k, C.c_int32) for k in ("rq", "t", "tok", "next", "out")]
 
 
-# T: context capacity. Queries give 84 bits, grinding 16 more (see `security`).
+# T: context capacity, at most the number of positions of the model. Queries give 84 bits, grinding 16 more (see `security`).
 PRESETS = {
     "tiny": dict(kP=9, kN=10, xtmax=507, bos=1, lc=13, ln=15, padU=8, padD=4, al=0, maxD=63, mD=2, exD=2, qD=124, qs=124, qw=31, qi=93, gs=16, gi=16, ga=10, m1=9, kf=4, li=4, mf=5, Tw=256, lnw=19, padw=64 * 128, jw=0, qr=2000),
     "mid": dict(kP=10, kN=10, xtmax=507, bos=1, lc=15, ln=17, padU=8, padD=1, al=0, maxD=63, mD=2, exD=2, qD=124, qs=124, qw=40, qi=93, gs=16, gi=16, ga=10, m1=11, kf=4, li=4, mf=8, Tw=1024, lnw=21, padw=256 * 128, jw=0, qr=2000),
@@ -122,6 +122,9 @@ class Request:
 class Prover:
     def __init__(self, model, preset="real", T=128, weights=None, **over):
         self.m = model if isinstance(model, IntModel) else load_model(model)
+        rows = min(self.m.N, *(self.m.t[k].nbytes // 128 for k in ("cos", "sin")))      # 64 numbers of 2 bytes for every position
+        if T > rows:                                            # the key would hold what follows the tables in memory, weights among it
+            raise ValueError(f"T = {T}, but the model has only {rows} positions")
         self.params = dict(PRESETS[preset], T=T, **{k: v for k, v in over.items()})
         self.T = T
         b = Trace(self.m, 1, x=False, ext=False)
@@ -193,8 +196,7 @@ class Prover:
     def public(self):
         o = np.zeros(4096, np.int32)
         n = lib().sz_pub(vp(self.h), ptr(o))
-        cs = np.ctypeslib.as_array(C.cast(self.m.c.cos_, C.POINTER(C.c_int16)), (self.T, 64)).copy()
-        sn = np.ctypeslib.as_array(C.cast(self.m.c.sin_, C.POINTER(C.c_int16)), (self.T, 64)).copy()
+        cs, sn = (np.array(self.m.t[k][:self.T], np.int16) for k in ("cos", "sin"))             # slices: they end where the tables end
         return dict(pub=o[:n].copy(), cos=cs, sin=sn, wroot=self.wroot)
 
 
