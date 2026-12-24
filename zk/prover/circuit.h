@@ -30,7 +30,7 @@ struct Pub {                                                             // publ
     std::vector<int> a, srq, srk, sidx;                                   // static shifts: residual (2L), rotary q and k (L), softmax index (L)
     // derived
     int u, M, du, fu, kvu, pu, Vu, au, mu, SR, kp, nA, NC, KZ, lT, lH, hh, e1, e1p, lhu;
-    void derive() {
+    void derive(bool key = true) {                                       // key false: a copy at the capacity of the stored tables, which no proof uses
         u = 1 << ub; M = 2 * L + 1; du = d / u; fu = f / u; kvu = 2 * KV * 64 / u; pu = du + kvu + 2 * fu; Vu = (V + u - 1) / u; lT = clog2((u64)T); lH = clog2((u64)H);
         au = H * T / u; mu = (M + u - 1) / u; SR = std::max(14, 13 + lT - 7); kp = 13 + lT - SR; NC = 22 - kP; KZ = 10; hh = H / KV; e1 = 2 * d / 32; e1p = 2 * (u / 32) << clog2((u64)fu); lhu = (L * H + u - 1) / u;
         nA = 0; for (int x : a) nA += x > 0;
@@ -39,6 +39,10 @@ struct Pub {                                                             // publ
         for (int l = 0; l < (int)srq.size(); l++) if (srq[(size_t)l] < 0 || srq[(size_t)l] > 17 || srk[(size_t)l] < 0 || srk[(size_t)l] > 17 || sidx[(size_t)l] < 5 || sidx[(size_t)l] > 11) throw std::runtime_error("unsupported shape");
         if (xtmax > 507 || xtmax < 1 || kN < 1 || kN > 14 || kP < 1 || kP > 14) throw std::runtime_error("unsupported shape");
         if (d % u || f % u || (2 * KV * 64) % u || H * 64 != d || (H * T) % u || T != 1 << lT || (int)a.size() != 2 * L || du != (1 << clog2((u64)du))) throw std::runtime_error("unsupported shape");
+        // Two limbs of SR bits must leave every negative number of a check outside their range: that fails from SR = 16 on (T >= 1024), where the
+        // interval of the reciprocal root and every smallest-shift witness accept anything. And the sum of d squares below 2^18 must stay below
+        // p - 2^(2 SR), or two entries of T_Q accept the same sum (d = 4096 at T = 512, any d >= 8192). PROTOCOL.md, section 7.3.
+        if (key && (SR > 15 || ((u64)d << 18) + ((u64)1 << (2 * SR)) > (u64)P)) throw std::runtime_error("unsupported shape");
     }
     void absorb(Tr &t) const {
         for (int v : {ub, L, d, f, H, KV, V, T, kP, kN, xtmax, bos, lc, ln, padU, maxD, mD, exD, qD, qs, qw, qi, gs, gi, ga, m1, kf, li, mf, Tw, lnw, padw, jw, qr, padD, al}) t.num((u32)v);
@@ -85,7 +89,7 @@ struct Layout {                                                          // fami
 enum MATS { W_ATT, W_MLP, W_O, W_D, W_LM, W_ET, W_MV, W_TB };                // .., model vectors, public lookup tables (cell number down, unit number across)
 struct Tiles {
     int L, per, nlm, net, NI, nmv, tb0, nq, ntb, N; u32 ts[NTF + 1]; const Pub &p;            // NI: tiles of small integers; nq: tiles per table column, five columns; ts: first unit of every stored table
-    Tiles(const Pub &q, const Layout &y) : L(q.L), p(q) { per = (q.du + q.kvu + 2 * q.fu + q.du) * q.du + q.du * q.fu; nlm = q.Vu * q.du; net = q.du * q.Vu; NI = L * per + nlm + net; nmv = (int)((y.UM + (u32)q.u - 1) / (u32)q.u); const int st = 1 << q.jw; tb0 = (NI + nmv + st - 1) / st * st; { Pub c = q; c.T = q.Tw; c.derive(); const Layout z(c, 1, 4); for (int i = 0; i <= NTF; i++) ts[i] = z.t[i]; } nq = (int)((ts[NTF] + (u32)q.u - 1) / (u32)q.u); ntb = 5 * nq; N = tb0 + ntb; }
+    Tiles(const Pub &q, const Layout &y) : L(q.L), p(q) { per = (q.du + q.kvu + 2 * q.fu + q.du) * q.du + q.du * q.fu; nlm = q.Vu * q.du; net = q.du * q.Vu; NI = L * per + nlm + net; nmv = (int)((y.UM + (u32)q.u - 1) / (u32)q.u); const int st = 1 << q.jw; tb0 = (NI + nmv + st - 1) / st * st; { Pub c = q; c.T = q.Tw; c.derive(false); const Layout z(c, 1, 4); for (int i = 0; i <= NTF; i++) ts[i] = z.t[i]; } nq = (int)((ts[NTF] + (u32)q.u - 1) / (u32)q.u); ntb = 5 * nq; N = tb0 + ntb; }
     int at(int mat, int l, int ru, int cu) const {                       // tile number of block (ru, cu)
         const int du = p.du, fu = p.fu, r1 = du + p.kvu, r2 = r1 + 2 * fu;
         switch (mat) {

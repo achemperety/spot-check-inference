@@ -234,11 +234,18 @@ def check_column(pr, served, t):
     return lib().sz_check(vp(pr.h), ptr(served.tokens), ptr(q.K), ptr(q.V), served.n, q.Tmax, ptr(tt), ptr(oo), 1)
 
 
-def shape_only(dims, params, B=1):
-    """Derived sizes for (ub, L, d, f, H, KV, V) without a model."""
+def shape_only(dims, params, B=1, key=True):
+    """Derived sizes for (ub, L, d, f, H, KV, V) without a model. key=False: sizes of a shape that the prover and the verifier refuse as a
+    key because of its context or width (PROTOCOL.md 7.3); only the extrapolation to larger models asks for those."""
     L = dims[1]
     order = "kP kN xtmax bos lc ln padU maxD mD exD qD qs qw qi gs gi ga m1 kf li mf Tw lnw padw jw qr padD al".split()
     pub = np.array([*dims, params["T"], *(params[k] or (8 if k == "al" else 0) for k in order), *([0] * (2 * L)), *([9] * L), *([9] * L), *([8] * L)], np.int32)
+    if not key:
+        o = np.zeros(32, np.int64)
+        n = lib().sz_sizes(ptr(pub), B, ptr(o))
+        if n < 0:
+            raise ValueError("unsupported parameters")
+        return dict(zip(SHAPE, map(int, o[:n])))
     z = np.zeros((params["T"], 64), np.int16)
     h = lib().sz_vnew(ptr(pub), ptr(z), ptr(z))
     if not h:

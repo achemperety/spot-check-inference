@@ -89,6 +89,9 @@ library Shape {
             for (uint256 i = 0; i < L; i++) { uint256 q = _u(o, FIX + 2 * L + i); uint256 k = _u(o, FIX + 3 * L + i); uint256 x = _u(o, FIX + 4 * L + i); if (q > 17 || k > 17 || x < 5 || x > 11) revert Unsupported(); }
             _families(s);
             _rest(s);
+            // As Pub::derive in prover/circuit.h (PROTOCOL.md 7.3). The sum of d squares below 2^18 must stay below p - 2^(2 SR), or two entries of T_Q take the same
+            // sum: that refuses d = 4096 at T = 512 and every d >= 8192. Two limbs of SR bits must stay below p: 2^32 > p = 2130706433 refuses SR >= 16, T >= 1024
+            if ((s.d << 18) + (1 << (2 * s.SR)) > F.P) revert Unsupported();
         }
     }
 

@@ -8,7 +8,7 @@ static double now() { return std::chrono::duration<double>(std::chrono::steady_c
 struct Plan { int NP = 0, npad = 0; };                                    // pads used by the script, then their products
 struct Public {                                                          // all a verifier needs besides the statement
     Pub p; std::vector<int16_t> cs, sn; std::unique_ptr<TabCache> tp, tw; std::map<int, Plan> plan; std::map<int, std::vector<std::pair<int, int>>> trips; std::string msg; bool logging = false; std::map<std::string, std::vector<u32>> log;
-    void init(const int16_t *c, const int16_t *s) { cs.assign(c, c + p.T * 64); sn.assign(s, s + p.T * 64); Layout y(p, 1, 4); tp = std::make_unique<TabCache>(p, y, nullptr); if (p.T > p.Tw) throw std::runtime_error("context above the capacity of the stored tables"); Pub q = p; q.T = p.Tw; q.derive(); const Layout z(q, 1, 4); tw = std::make_unique<TabCache>(q, z, nullptr); }
+    void init(const int16_t *c, const int16_t *s) { cs.assign(c, c + p.T * 64); sn.assign(s, s + p.T * 64); Layout y(p, 1, 4); tp = std::make_unique<TabCache>(p, y, nullptr); if (p.T > p.Tw) throw std::runtime_error("context above the capacity of the stored tables"); Pub q = p; q.T = p.Tw; q.derive(false); const Layout z(q, 1, 4); tw = std::make_unique<TabCache>(q, z, nullptr); }
     const Plan &get(int B) {                                              // dry run of the script: counts pads and products
         auto it = plan.find(B); if (it != plan.end()) return it->second;
         Layout y(p, B, 4); Stmt st; st.r.push_back({{0}, 1, 0}); for (int b = 0; b < B; b++) st.c.push_back({0, 0, 0, 0, 1}); Sess S(false); S.dry = true; Proto q(p, y, st, S, tp.get()); q.cos_ = cs.data(); q.sin_ = sn.data(); q.run(); Arg a(p, y, st, S, q); a.triples(); Plan r; r.NP = S.npad; r.npad = r.NP + (int)S.trip.size(); return plan[B] = r;
@@ -35,9 +35,15 @@ int sz_pub(const Ctx *c, int32_t *o) {
 }
 // derived sizes: rows of witness, of folded weights; data cells per row; coefficients per weight row and bound used per proof; row-fold rounds; tiles; leaves; pads; cells per column
 int sz_shape(Public *c, int B, i64 *o) { try { const Pub &p = c->p; const Plan pl = c->get(B); Layout y(p, B, pl.npad); Stmt st; st.r.push_back({{0}, 1, 0}); for (int b = 0; b < B; b++) st.c.push_back({0, 0, 0, 0, 1}); Sess S(false); S.dry = true; Proto q(p, y, st, S, nullptr); Arg a(p, y, st, S, q); int n = 0; for (i64 v : {(i64)y.rowsA, (i64)a.rows2, (i64)a.w, (i64)a.KW, (i64)a.rows2 * (i64)a.w, (i64)a.K0, (i64)q.tl.N, (i64)y.leafUnits * p.u, (i64)pl.NP, (i64)pl.npad, (i64)y.UA * p.u, (i64)y.UL * p.u, (i64)y.UT * p.u, (i64)y.UM * p.u, (i64)p.u}) o[n++] = v; return n; } catch (const std::exception &e) { c->msg = e.what(); return -1; } }
-Public *sz_vnew(const int32_t *o, const int16_t *cs, const int16_t *sn) {
+static Public *vnew_(const int32_t *o, const int16_t *cs, const int16_t *sn, bool key) {
     try { auto c = std::make_unique<Public>(); Pub &p = c->p; int n = 0; for (int *v : {&p.ub, &p.L, &p.d, &p.f, &p.H, &p.KV, &p.V, &p.T, &p.kP, &p.kN, &p.xtmax, &p.bos, &p.lc, &p.ln, &p.padU, &p.maxD, &p.mD, &p.exD, &p.qD, &p.qs, &p.qw, &p.qi, &p.gs, &p.gi, &p.ga, &p.m1, &p.kf, &p.li, &p.mf, &p.Tw, &p.lnw, &p.padw, &p.jw, &p.qr, &p.padD, &p.al}) *v = o[n++];
-        p.a.assign(o + n, o + n + 2 * p.L); n += 2 * p.L; for (auto *w : {&p.srq, &p.srk, &p.sidx}) { w->assign(o + n, o + n + p.L); n += p.L; } if (p.al < 1 || p.padU < 1 || p.padD < 1) throw std::runtime_error("parameters"); p.derive(); c->init(cs, sn); return c.release(); } catch (const std::exception &e) { fprintf(stderr, "sz_vnew: %s\n", e.what()); return nullptr; }
+        p.a.assign(o + n, o + n + 2 * p.L); n += 2 * p.L; for (auto *w : {&p.srq, &p.srk, &p.sidx}) { w->assign(o + n, o + n + p.L); n += p.L; } if (p.al < 1 || p.padU < 1 || p.padD < 1) throw std::runtime_error("parameters"); p.derive(key); c->init(cs, sn); return c.release(); } catch (const std::exception &e) { fprintf(stderr, "sz_vnew: %s\n", e.what()); return nullptr; }
+}
+Public *sz_vnew(const int32_t *o, const int16_t *cs, const int16_t *sn) { return vnew_(o, cs, sn, true); }
+// sizes of a shape that need not be a key: tools/extrapolate.py asks for models wider than the key check of Pub::derive allows. No handle leaves this
+// function, so nothing can be proven or verified for such a shape
+int sz_sizes(const int32_t *o, int B, i64 *out) {
+    if (o[7] < 1 || o[7] > 1 << 20) return -1; const std::vector<int16_t> z((size_t)o[7] * 64); std::unique_ptr<Public> c(vnew_(o, z.data(), z.data(), false)); return c ? sz_shape(c.get(), B, out) : -1;
 }
 void sz_vfree(Public *c) { delete c; }
 int sz_weights_make(Ctx *c, const char *dir, double *t) { try { WeightCom::make(*c->wv, dir, t); return 0; } catch (const std::exception &e) { c->msg = e.what(); return -1; } }
