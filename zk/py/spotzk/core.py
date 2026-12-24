@@ -76,7 +76,7 @@ def security(p, sh):
 
 
 def load_lib(path=LIB):
-    lib = C.CDLL(path, mode=C.RTLD_GLOBAL)
+    lib = C.CDLL(path)                                      # not RTLD_GLOBAL: the library holds a copy of the engine, and its names must not reach other libraries
     lib.sz_new.restype = lib.sz_vnew.restype = C.c_void_p
     lib.sz_msg.restype = lib.sz_times.restype = C.c_char_p
     lib.sz_prove.restype = lib.sz_pack.restype = lib.sz_register.restype = lib.sz_log.restype = C.c_int64

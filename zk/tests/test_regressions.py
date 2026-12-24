@@ -3,6 +3,9 @@ published commit 9b9f7ac."""
 import ctypes
 import gc
 import os
+import shutil
+import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -171,3 +174,69 @@ def test_a_second_model_is_computed_with_its_own_weights(tiny_path):
             assert np.array_equal(rows(second, fast, obj), want), "the second model was computed with packed copies of the first"
             gc.collect()
         assert lib.ivl_alt_live() == 0                                   # the copies went with their weights
+
+
+# ---------------------------------------------------------------- defect 4: libspot.so and the engine's own library took over each other's calls
+CAPTURED = "ivl_attn_group ivl_embed ivl_gemm ivl_lm ivl_minshift ivl_norm ivl_norm_rows ivl_o_row ivl_pm ivl_qkv ivl_rsqrt kk_hash kk_many kk_rows8".split()
+ZK = os.path.dirname(HERE)
+LIBIVL = os.path.join(os.path.dirname(ZK), "reexec", "engine", "libivl.so")
+
+
+def python(code, *args, **env):
+    return subprocess.run([sys.executable, "-c", code, *args], capture_output=True, text=True, cwd=ZK, env=dict(os.environ, **env))
+
+
+def test_libspot_keeps_its_engine_to_itself(tiny, prompts, tmp_path):
+    """libspot.so holds a copy of the integer engine under the engine's own names. It was loaded with RTLD_GLOBAL, so every library loaded later
+    found those names first; and its own calls from one engine function to another went through the global names too. Now its names stay out of
+    the global scope, and a decoy that offers them to everybody is never called: served rows and a request commitment are what they are without it."""
+    r = python("import ctypes, sys; sys.path.insert(0, 'py'); import spotzk; spotzk.lib(); g = ctypes.CDLL(None); print([n for n in sys.argv[1:] if hasattr(g, n)])",
+               "sz_new", "ivl_forward", *CAPTURED)
+    assert r.returncode == 0 and r.stdout.strip() == "[]", r.stdout + r.stderr[-300:]
+    cc = shutil.which("gcc") or shutil.which("cc")
+    if not cc:
+        pytest.skip("no C compiler")
+    src, lib = str(tmp_path / "decoy.c"), str(tmp_path / "decoy.so")
+    with open(src, "w") as fh:
+        fh.write("#include <stdio.h>\n#include <stdlib.h>\n" + "".join(f'void {n}(void) {{ fputs("the decoy was called instead of the engine: {n}\\n", stderr); abort(); }}\n' for n in CAPTURED))
+    subprocess.run([cc, "-shared", "-fPIC", "-o", lib, src], check=True)
+    code = """
+import ctypes, sys
+ctypes.CDLL(sys.argv[1], mode=ctypes.RTLD_GLOBAL)
+sys.path.insert(0, "py")
+import numpy as np
+import spotzk as sz
+from spotzk import protocol as pt
+m = sz.load_model(sys.argv[2])
+s = pt.serve(m, np.array(eval(sys.argv[3]), np.int32), 32, 128)
+pr = sz.Prover(m, "tiny", T=128)
+print(pt.keccak(s.tokens.tobytes() + s.rq.K.tobytes() + s.rq.V.tobytes()).hex(), pr.commit(sz.Request(s.tokens, s.rq.K, s.rq.V, s.n, seed=bytes(32))).hex())
+"""
+    s = pt.serve(tiny.m, prompts[2], 32, 128)
+    want = [pt.keccak(s.tokens.tobytes() + s.rq.K.tobytes() + s.rq.V.tobytes()).hex(), tiny.pr.commit(sz.Request(s.tokens, s.rq.K, s.rq.V, s.n, seed=bytes(32))).hex()]
+    r = python(code, lib, tiny.m.path, repr(prompts[2].tolist()))
+    assert r.returncode == 0 and r.stdout.split() == want, r.stderr[-300:]
+
+
+@pytest.mark.skipif(not os.path.exists(LIBIVL), reason="SKIPPED, NOT PASSED: reexec/engine/libivl.so is not built (make -C reexec engine)")
+def test_an_engine_loaded_after_libspot_calls_its_own_functions(tiny_path):
+    """The symptom as it was found: with LD_DEBUG=bindings the dynamic loader names every call it resolves. An engine library loaded after
+    libspot.so had fourteen of its calls bound to libspot.so. Neither library may be bound to the other."""
+    code = """
+import os, sys
+sys.path.insert(0, "py")
+import spotzk as sz
+sz.lib()
+import numpy as np
+from ivl.engine import IntModel, Trace, load_lib
+m = IntModel(sys.argv[1], load_lib(sys.argv[2]))
+tr = Trace(m, 39)
+tr.forward(np.arange(1, 40, dtype=np.int32))
+print("rows", int(np.abs(tr.HF).sum()))
+"""
+    r = python(code, tiny_path, LIBIVL, LD_DEBUG="bindings")
+    assert r.returncode == 0 and r.stdout.startswith("rows"), r.stderr[-300:]
+    names = [ln.split("`")[1].rstrip("'") for ln in r.stderr.splitlines()
+             if "binding file" in ln and (("libivl.so [0] to" in ln and "libspot.so [0]:" in ln) or ("libspot.so [0] to" in ln and "libivl.so [0]:" in ln))]
+    assert not names, "bound across the two libraries: " + " ".join(sorted(set(names)))
+    assert "libivl.so [0] to" in r.stderr and "libspot.so [0] to" in r.stderr           # the loader did report bindings of both

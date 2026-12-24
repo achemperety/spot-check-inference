@@ -3,6 +3,9 @@ published commit 9b9f7ac."""
 import ctypes
 import gc
 import os
+import shutil
+import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -115,3 +118,48 @@ def test_a_second_model_is_computed_with_its_own_weights(tiny_dir):
     del other
     gc.collect()
     assert lib.ivl_alt_live() == 0
+
+
+# ---------------------------------------------------------------- defect 4: the engine's calls could be taken over by another library
+CAPTURED = "ivl_attn_group ivl_embed ivl_gemm ivl_lm ivl_minshift ivl_norm ivl_norm_rows ivl_o_row ivl_pm ivl_qkv ivl_rsqrt kk_hash kk_many kk_rows8".split()
+
+
+def decoy(folder):
+    """A library that offers the engine's names to everybody and ends the process when one of them is called."""
+    cc = shutil.which("gcc") or shutil.which("cc")
+    if not cc:
+        pytest.skip("no C compiler")
+    src, lib = os.path.join(folder, "decoy.c"), os.path.join(folder, "decoy.so")
+    with open(src, "w") as fh:
+        fh.write("#include <stdio.h>\n#include <stdlib.h>\n" + "".join(f'void {n}(void) {{ fputs("the decoy was called instead of the engine: {n}\\n", stderr); abort(); }}\n' for n in CAPTURED))
+    subprocess.run([cc, "-shared", "-fPIC", "-o", lib, src], check=True)
+    return lib
+
+
+def test_the_engine_calls_its_own_functions(tiny_dir, m, tmp_path):
+    """Another library in the process may export functions under the engine's names (zk/prover/libspot.so holds a copy of the engine and was loaded
+    with RTLD_GLOBAL). Calls from one engine function to another went through the global names and ended in that library. Here a decoy offers the
+    fourteen names that were taken over; all three builds of the engine must compute the same trace commitment as without it."""
+    from ivl.engine import F_LM_ALL, Trace
+    from ivl.v2 import V2
+    tok = np.arange(1, 40, dtype=np.int32)
+    tr = Trace(m, len(tok), x=False, ext=False)
+    tr.forward(tok, F_LM_ALL)
+    want = V2(m).commit(tr, len(tok)).root.hex()
+    code = """
+import ctypes, sys
+ctypes.CDLL(sys.argv[1], mode=ctypes.RTLD_GLOBAL)
+import numpy as np
+from ivl.engine import F_LM_ALL, IntModel, Trace, load_lib
+from ivl.v2 import V2
+tok = np.arange(1, 40, dtype=np.int32)
+for build in ("libivl.so", "libivl_sse2.so", "libivl_clang.so"):
+    m = IntModel(sys.argv[2], load_lib(build))
+    tr = Trace(m, len(tok), x=False, ext=False)
+    tr.forward(tok, F_LM_ALL)
+    print(V2(m).commit(tr, len(tok)).root.hex())
+"""
+    py = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "py")
+    r = subprocess.run([sys.executable, "-c", code, decoy(str(tmp_path)), os.path.join(tiny_dir, "tiny.imodel")], capture_output=True, text=True,
+                       env=dict(os.environ, PYTHONPATH=py))
+    assert r.returncode == 0 and r.stdout.split() == [want] * 3, r.stderr[-300:]

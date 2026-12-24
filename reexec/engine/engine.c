@@ -14,6 +14,12 @@
 #else
 #define VNNI 0
 #endif
+#include <sys/mman.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+/* Calls inside this library must stay inside it. Another library in the same process can hold a copy of these functions under the same names (zk/prover/libspot.so
+ * does, and was loaded with RTLD_GLOBAL): an engine loaded after it called that copy instead of its own. "protected": exported, but never replaced. */
+#pragma GCC visibility push(protected)
 #define INL static inline __attribute__((always_inline))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -163,9 +169,6 @@ static void gemm_rows(const int16_t *W, long cols, const int16_t *X, long n, int
  * dig: two int8 digit planes, w = 32 w1 + w0, tiled for AMX: 16 rows x 64 columns per plane and tile. */
 #if defined(__AMX_INT8__) && defined(__AVX512VBMI__) && VNNI
 #define ALT 1
-#include <sys/mman.h>
-#include <sys/syscall.h>
-#include <unistd.h>
 #else
 #define ALT 0
 #endif

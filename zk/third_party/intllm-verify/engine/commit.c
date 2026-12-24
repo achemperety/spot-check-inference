@@ -5,6 +5,7 @@
 #ifdef __AVX512VBMI__
 #include <immintrin.h>
 #endif
+#pragma GCC visibility push(protected) /* see engine.c */
 
 /* ---- big-endian lanes: the pre-registered leaf format (128-byte leaves of int16 or int32) ---- */
 void cm_be_lanes(const void *src, int lane, size_t nbytes, uint8_t *out) {
