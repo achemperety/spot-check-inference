@@ -4,6 +4,8 @@ import json
 import mmap
 import os
 import struct
+import threading
+import weakref
 
 import numpy as np
 
@@ -53,6 +55,8 @@ def load_lib(build="libivl.so"):
     lib.ivl_rsqrt.argtypes = [C.c_int64, C.c_int64, P, P]
     lib.ivl_minshift.argtypes = [C.c_int64, C.c_int64, C.c_int]
     lib.ivl_alt_add.argtypes = [P, C.c_long, C.c_long, C.c_int]
+    if hasattr(lib, "ivl_alt_drop"):                     # a library built from an older engine keeps packed copies for good
+        lib.ivl_alt_drop.argtypes = [P]
     lib.ivl_threads(2)
     return lib
 
@@ -75,6 +79,15 @@ def alloc(nbytes):
     return np.frombuffer(m, dtype=np.uint8)
 
 
+_alts, _forever = threading.RLock(), []                  # the engine's table of packed copies has no lock of its own
+
+
+def _drop(lib, at):
+    with _alts:
+        for p in at:
+            lib.ivl_alt_drop(C.c_void_p(p))                  # as a pointer: a library object that has not been told the types would cut a number to 32 bits
+
+
 class IntModel:
     """An exported integer model held in memory, with its C descriptor."""
 
@@ -83,8 +96,10 @@ class IntModel:
         self.hdr, base = read_header(path)
         c = self.hdr["cfg"]
         self.L, self.d, self.f, self.H, self.KV, self.hd, self.V, self.N = (c[k] for k in ("L", "d", "f", "H", "KV", "hd", "V", "N"))
+        if self.hd != 64 or self.H < 1 or self.KV < 1 or self.H % self.KV:
+            raise ValueError("engine.c computes heads of 64 values, in equal groups that share a key-value head; this model has others")
         self.od, self.gd = self.H * self.hd, self.H // self.KV * self.hd
-        if max(self.d, self.od, self.f) > 8192:
+        if max(self.d, self.od, self.f) > 8192:              # so at most 128 heads, and KV_MAX = 128 in engine.c
             raise ValueError("the row buffers in engine.c hold 8,192 values; this model has wider rows")
         if _share is None:
             size = os.path.getsize(path) - base
@@ -119,10 +134,16 @@ class IntModel:
 
     def accelerate(self, what=3):
         """Build the packed (1) and int8-digit (2) copies of the weights; returns what the CPU supports."""
-        got = what
-        for k, a in self.t.items():
-            if k.split(".")[0] in WK[:7] or k == "lm":
-                got &= self.lib.ivl_alt_add(ptr(a), a.shape[0], a.shape[1], what)
+        got, at = what, []
+        with _alts:
+            for k, a in self.t.items():
+                if k.split(".")[0] in WK[:7] or k == "lm":
+                    at.append(a.ctypes.data)
+                    got &= self.lib.ivl_alt_add(ptr(a), a.shape[0], a.shape[1], what)
+        if hasattr(self.lib, "ivl_alt_drop"):
+            weakref.finalize(self.buf, _drop, self.lib, at).atexit = False    # the engine finds copies by address: they must not outlive the weights
+        else:
+            _forever.append(self.buf)                                    # an older engine never forgets them: then the weights must stay
         return got
 
     def variant(self, src):

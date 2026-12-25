@@ -11,7 +11,7 @@ struct Arg {
     Oracle oA, oA2; EA A2p; Buf<u32> Ap; std::vector<ReqCom *> rc; const WeightCom *wc = 0; Rng *rng = 0; u8 rA[32], rA2[32];
     Arg(const Pub &p_, const Layout &y_, const Stmt &s_, Sess &S_, Proto &q_) : p(p_), y(y_), st(s_), S(S_), q(q_), P(S_.prover), u((size_t)p_.u), tl(q_.tl) {
         w = (size_t)y.DU * u; np = (size_t)p.padU * u; npD = (size_t)p.padD * u; KW = WeightShape(p, tl.N).K; rows2 = (int)((KW + w - 1) / w); R0 = y.rowsA + rows2 + 1; rcol = (int)(y.UA / (u32)y.DU); JS = clog2((u64)y.B + 2); K0 = JS + clog2((u64)std::max(rcol, std::max(y.rowsA - y.B * rcol, rows2 + 1)));
-        CHECK(np >= (size_t)(p.qs + NM) && npD >= (size_t)(p.mD * p.qD), "too little padding for the queries"); CHECK(p.padw % p.u == 0 && p.m1 >= p.ub && p.lc >= p.m1, "parameters");
+        CHECK(R0 <= 1 << 16, "too many rows");
         for (auto &r : st.r) CHECK(r.n >= 1 && r.n <= p.T && clog2((u64)req_rows(p, r.n, req_lc(p, r.n)) + 1) <= K0, "request too long for these parameters");
     }
     void absorb() {

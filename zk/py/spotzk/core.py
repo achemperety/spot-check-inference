@@ -26,7 +26,7 @@ class CCol(C.Structure):
     _fields_ = [(k, C.c_int32) for k in ("rq", "t", "tok", "next", "out")]
 
 
-# T: context capacity. Queries give 84 bits, grinding 16 more (see `security`).
+# T: context capacity, at most the number of positions of the model. Queries give 84 bits, grinding 16 more (see `security`).
 PRESETS = {
     "tiny": dict(kP=9, kN=10, xtmax=507, bos=1, lc=13, ln=15, padU=8, padD=4, al=0, maxD=63, mD=2, exD=2, qD=124, qs=124, qw=31, qi=93, gs=16, gi=16, ga=10, m1=9, kf=4, li=4, mf=5, Tw=256, lnw=19, padw=64 * 128, jw=0, qr=2000),
     "mid": dict(kP=10, kN=10, xtmax=507, bos=1, lc=15, ln=17, padU=8, padD=1, al=0, maxD=63, mD=2, exD=2, qD=124, qs=124, qw=40, qi=93, gs=16, gi=16, ga=10, m1=11, kf=4, li=4, mf=8, Tw=1024, lnw=21, padw=256 * 128, jw=0, qr=2000),
@@ -76,7 +76,7 @@ def security(p, sh):
 
 
 def load_lib(path=LIB):
-    lib = C.CDLL(path, mode=C.RTLD_GLOBAL)
+    lib = C.CDLL(path)                                      # not RTLD_GLOBAL: the library holds a copy of the engine, and its names must not reach other libraries
     lib.sz_new.restype = lib.sz_vnew.restype = C.c_void_p
     lib.sz_msg.restype = lib.sz_times.restype = C.c_char_p
     lib.sz_prove.restype = lib.sz_pack.restype = lib.sz_register.restype = lib.sz_log.restype = C.c_int64
@@ -122,6 +122,9 @@ class Request:
 class Prover:
     def __init__(self, model, preset="real", T=128, weights=None, **over):
         self.m = model if isinstance(model, IntModel) else load_model(model)
+        rows = min(self.m.N, *(self.m.t[k].nbytes // 128 for k in ("cos", "sin")))      # 64 numbers of 2 bytes for every position
+        if T > rows:                                            # the key would hold what follows the tables in memory, weights among it
+            raise ValueError(f"T = {T}, but the model has only {rows} positions")
         self.params = dict(PRESETS[preset], T=T, **{k: v for k, v in over.items()})
         self.T = T
         b = Trace(self.m, 1, x=False, ext=False)
@@ -193,18 +196,31 @@ class Prover:
     def public(self):
         o = np.zeros(4096, np.int32)
         n = lib().sz_pub(vp(self.h), ptr(o))
-        cs = np.ctypeslib.as_array(C.cast(self.m.c.cos_, C.POINTER(C.c_int16)), (self.T, 64)).copy()
-        sn = np.ctypeslib.as_array(C.cast(self.m.c.sin_, C.POINTER(C.c_int16)), (self.T, 64)).copy()
+        cs, sn = (np.array(self.m.t[k][:self.T], np.int16) for k in ("cos", "sin"))             # slices: they end where the tables end
         return dict(pub=o[:n].copy(), cos=cs, sin=sn, wroot=self.wroot)
 
 
+def integers(x, n, kind=np.int32):
+    """x as an array of n integers of the given type. The library gets a pointer only: it cannot see that an array is too short or that a number was cut
+    to fit."""
+    a = np.asarray(x)
+    if a.size != n or (n and (a.dtype.kind not in "iu" or not np.array_equal(a, a.astype(kind)))):
+        raise ValueError("wrong length, or not integers of the right size")
+    return np.ascontiguousarray(a, kind)
+
+
 class Verifier:
-    """Holds public parameters, the public rotary table and the 32-byte weight root. Never sees the model."""
+    """Holds public parameters, the public rotary table and the 32-byte weight root. Never sees the model. The provider hands out the key, so any
+    key may arrive here: ValueError if this verifier does not support it."""
 
     def __init__(self, public):
-        self.pub = np.ascontiguousarray(public["pub"], np.int32)
-        self.cs, self.sn = (np.ascontiguousarray(public[k], np.int16) for k in ("cos", "sin"))
+        self.pub = integers(public["pub"], np.size(public["pub"]))
+        if self.pub.ndim != 1 or len(self.pub) < 36 or len(self.pub) != 36 + 5 * int(self.pub[1]):
+            raise ValueError("a key has 36 integers and five static shifts for every layer")
+        self.cs, self.sn = (integers(public[k], 64 * int(self.pub[7]), np.int16) for k in ("cos", "sin"))
         self.wroot = np.frombuffer(public["wroot"], np.uint8).copy()
+        if len(self.wroot) != 32:
+            raise ValueError("a weight root has 32 bytes")
         self.h = lib().sz_vnew(ptr(self.pub), ptr(self.cs), ptr(self.sn))
         if not self.h:
             raise ValueError("unsupported parameters")
@@ -217,12 +233,15 @@ class Verifier:
 
     def verify(self, roots, ns, cols, proof, uses=None):
         """uses: number of the random row each request commitment gives to this proof (0 for its first proof)."""
-        us = np.array(uses if uses is not None else [0] * len(roots), np.int32)
-        r = np.frombuffer(b"".join(roots), np.uint8).copy()
-        n = np.array(ns, np.int32)
-        cs = (CCol * len(cols))(*[CCol(*map(int, c)) for c in cols])
+        try:
+            us, n = (integers(v, len(roots)) for v in ([0] * len(roots) if uses is None else uses, ns))
+            cs = integers(cols, 5 * len(cols))
+            r = integers([np.frombuffer(x, np.uint8) for x in roots], 32 * len(roots), np.uint8)
+        except ValueError:
+            self.why = "bad statement"
+            return False
         b = np.frombuffer(proof, np.uint8).copy()
-        ok = lib().sz_verify(vp(self.h), ptr(self.wroot), ptr(r), ptr(n), ptr(us), len(roots), cs, len(cols), ptr(b), C.c_size_t(len(b)))
+        ok = lib().sz_verify(vp(self.h), ptr(self.wroot), ptr(r), ptr(n), ptr(us), len(roots), ptr(cs), len(cols), ptr(b), C.c_size_t(len(b)))
         self.why = lib().sz_msg(vp(self.h)).decode()
         return bool(ok)
 
@@ -234,11 +253,18 @@ def check_column(pr, served, t):
     return lib().sz_check(vp(pr.h), ptr(served.tokens), ptr(q.K), ptr(q.V), served.n, q.Tmax, ptr(tt), ptr(oo), 1)
 
 
-def shape_only(dims, params, B=1):
-    """Derived sizes for (ub, L, d, f, H, KV, V) without a model."""
+def shape_only(dims, params, B=1, key=True):
+    """Derived sizes for (ub, L, d, f, H, KV, V) without a model. key=False: sizes of a shape that the prover and the verifier refuse as a
+    key because of its context or width (PROTOCOL.md 7.3); only the extrapolation to larger models asks for those."""
     L = dims[1]
     order = "kP kN xtmax bos lc ln padU maxD mD exD qD qs qw qi gs gi ga m1 kf li mf Tw lnw padw jw qr padD al".split()
     pub = np.array([*dims, params["T"], *(params[k] or (8 if k == "al" else 0) for k in order), *([0] * (2 * L)), *([9] * L), *([9] * L), *([8] * L)], np.int32)
+    if not key:
+        o = np.zeros(32, np.int64)
+        n = lib().sz_sizes(ptr(pub), B, ptr(o))
+        if n < 0:
+            raise ValueError("unsupported parameters")
+        return dict(zip(SHAPE, map(int, o[:n])))
     z = np.zeros((params["T"], 64), np.int16)
     h = lib().sz_vnew(ptr(pub), ptr(z), ptr(z))
     if not h:

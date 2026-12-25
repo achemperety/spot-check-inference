@@ -42,8 +42,14 @@ def sign(acct, dom, struct_hash):
     return s.r.to_bytes(32, "big") + s.s.to_bytes(32, "big") + bytes([s.v])
 
 
+HALF = 0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0      # half the order of secp256k1, as in Receipts.recover
+
+
 def signer(dom, struct_hash, sig):
-    """Address behind a signature, or None."""
+    """Address behind a signature, or None. As strict as Receipts.recover: 65 bytes, v of 27 or 28, the smaller of the two s. Whoever took more here would
+    hold receipts he cannot dispute, or vouchers he cannot cash."""
+    if len(sig) != 65 or sig[64] not in (27, 28) or int.from_bytes(sig[32:64], "big") > HALF:
+        return None
     try:
         return Account._recover_hash(k256(b"\x19\x01" + dom + struct_hash), signature=sig)
     except Exception:                                      # noqa: BLE001  any malformed signature

@@ -28,6 +28,75 @@ The three files are byte-identical to the originals.
 - All other result files, fixtures and proofs are byte-identical to the originals.
 - `reexec/gpu/kaggle/jobs/7_round4.json`, `8_round5.json` and `9_round6.json` compare engine versions by their old commits, which this repository does not contain. Those three jobs cannot be repeated from here.
 
+## Changes after publication
+
+### 2026-12-24: eleven defects fixed
+
+AI agents (Claude) found these defects during follow-up work on the published commit `9b9f7ac`. Each fix has a regression test, in `reexec/tests/test_regressions.py` or `zk/tests/test_regressions.py`, that fails on `9b9f7ac`. The test for the third defect needs a CPU with AMX, AVX-512 VBMI and AVX-512 VNNI. Elsewhere the defect cannot show, and the test says that it was skipped.
+
+| Commit | Defect | Files changed, besides tests |
+| --- | --- | --- |
+| `f94b429` | Prover, verifier and contract of `zk/` accepted keys for which the check of the normalisation proves nothing: T ≥ 1,024, d = 4,096 at T = 512, d ≥ 8,192. False statements were accepted. | `zk/prover/circuit.h`, `zk/prover/capi.cpp`, `zk/contracts/src/Shape.sol`, `zk/py/spotzk/core.py`, `zk/tools/extrapolate.py` |
+| `f0b9a1f` | `signer()` accepted signatures that `Receipts.recover` refuses: v of 0, 1 or 35 to 38, and the larger of the two s. | `reexec/py/ivl/game.py` and its copy |
+| `e85f981` | The engine could compute a model with the packed weights of another one that had been dropped. | `reexec/engine/engine.c`, `reexec/py/ivl/engine.py` and their copies |
+| `5879ae4` | `libivl.so`, loaded after `libspot.so`, called functions of `libspot.so`. | `reexec/engine/engine.c`, `commit.c`, `keccak.h` and their copies, `zk/prover/keccak.h`, `zk/py/spotzk/core.py` |
+| `095ca1a` | In `revealOutput`, a client contract could burn the provider's gas. | `reexec/contracts/src/Escrow.sol` |
+| `98c099f` | The contracts of `zk/` called honest proofs invalid for model shapes and settings that were never shipped. | `zk/contracts/src/Shape.sol` |
+| `1e1524a` | The engine wrote past the end of an array for models with more than 16 key-value heads, and in the commitment of scheme v2 for models with more than 13 heads to one key-value head. | `reexec/engine/engine.c`, `commit.c`, `reexec/py/ivl/engine.py` and their copies |
+| `cc5494b` | The verifier of `zk/` computed with the integers of a key before it checked them. Some keys made it crash, never answer, or ask for more than 12 GB of memory; others made no sense and were accepted, such as a number of key-value heads that does not divide the heads. | `capi.cpp`, `circuit.h`, `code.h`, `commit.h`, `levels.h`, `open.h` and `setup.h` in `zk/prover/`, `zk/py/spotzk/core.py`, `zk/contracts/src/Shape.sol` |
+| `839863b` | With `mf` below 4 the prover of `zk/` wrote past the end of its arrays and crashed. The contract refused such a key, the prover and the native verifier accepted it. | `zk/prover/circuit.h` |
+| `dbeb43d` | The prover of `zk/` accepted a T above the number of positions of the model. The rotary tables in the key, which every client gets, then held what follows them in the model file. So hidden weights could reach the public key. | `zk/prover/capi.cpp`, `zk/py/spotzk/core.py` |
+| `f9fc435` | The tree of scheme v1 of `reexec/` has no room for rows of more than 4,096 values. For wider models leaves shared a slot, and the root did not cover all of them. | `reexec/py/ivl/v1.py` and its copy |
+
+**A key made before `dbeb43d` can hold weights of the model.** This can only be if its T is above the number of positions in the model file (`N` in the header of the file; the exporter writes 512 unless `--npos` says otherwise). At `9b9f7ac` a key of the 1.1B model held 57,344 bytes of the first weight matrix at T = 1,024 and 311,296 bytes at T = 2,048. No published key is affected, see point 10 below.
+
+**The copy of intllm-verify in `zk/third_party/intllm-verify/` is no longer unchanged.** Six files are different now: `engine/engine.c`, `engine/commit.c`, `engine/keccak.h`, `py/ivl/engine.py`, `py/ivl/game.py` and `py/ivl/v1.py`. Each is identical to its counterpart in `reexec/`.
+
+**Two contracts have new code.**
+
+- `SpotShape` grows from 6,303 to 6,539 bytes. Each proof check on chain costs 596 gas more: 522 for the first and the sixth defect, 74 for the eighth. Its code hash was `0xb8c8e9e85dfe7dc0e49464b7b6ac953f69d9f5f995f99af09221e8bb6ee4bbff` and is now `0x7a7c7f5437375237476fde4e8b7d44641f21a184a9d78a61c13fd37514917357`. Deployed with CREATE2 it gets another address, so `SpotAlgebra`, which holds that address, gets another code hash too, and every verifier another id.
+- `Escrow` grows from 9,756 to 9,798 bytes. With an ordinary account as the client, a forced reveal costs 23 gas less, and 9 less for each leaf of 32 tokens after the first. A client contract now gets 10,000 gas to take the rest of its deposit; if that is not enough, the rest is burned.
+
+**Compared with `9b9f7ac` and unchanged:** the three pre-registrations, all recorded results, the saved proofs byte for byte, and all other text of this file. A weight commitment made before the fixes stays valid: the new prover proves from it, and the old and the new verifier both accept.
+
+#### Are published numbers affected?
+
+**One measurement has a wrong label, because of the third defect.** `zk/bench/serving.py` loads the model with packed weights, drops it, and loads the same file again to time the engine without them. The second copy came to lie where the first had been, so the engine used the packed weights again. The rows `plain T=…` of `zk/bench/results/serving.json` therefore show the packed engine a second time. For the recorded run this follows from its equal times only. Running the script again shows it directly (same type of CPU, 2 threads; seconds per generated token, packed / plain):
+
+| | T = 64 | T = 128 | T = 256 | T = 512 |
+| --- | --- | --- | --- | --- |
+| recorded | 0.0571 / 0.0578 | 0.0591 / 0.0589 | 0.0641 / 0.0654 | 0.0644 / 0.0621 |
+| run again at `9b9f7ac` | 0.0590 / 0.0586 | 0.0736 / 0.0568 | 0.0585 / 0.0598 | 0.0680 / 0.0691 |
+| run again with the fix | 0.0654 / 0.0987 | 0.0596 / 0.0983 | 0.0706 / 0.0945 | 0.0662 / 0.1114 |
+
+The report compares proofs with the faster of the two rows, so it always used a real time of the packed engine. Up to T = 256 the time of a request came from the first row, so the README's numbers stand. At T = 512 it came from the second one, 6.45 s against 6.96 s. With the first row alone some numbers of `zk/REPORT.md` would differ. At T = 512: B1 1.65% instead of 1.78%, B2 0.069% and 0.28% instead of 0.075% and 0.31%, X4 0.136 instead of 0.146, and in the extrapolation a proof's share of serving about 7% smaller. At T = 128: P3 115× instead of 117× a prefilled token. So the published numbers make proofs look a little more expensive, not cheaper. No verdict changes. The recorded files and the report stay as they are.
+
+**All other numbers stand.** Defect by defect:
+
+1. *Sizes.* The first defect needs T ≥ 1,024, or d = 4,096 at T = 512, or d ≥ 8,192. No published proof comes near:
+
+   | Where | T | Width d |
+   | --- | --- | --- |
+   | `zk/bench/`: `serving.py`, `proving.py`, `verify1.py`, `hashes.py` | 64, 128, 256, 512 | 2,048 |
+   | `zk/bench/`: `p5_weights.py`; `detection.py`; `coverage.py` | 128; 128 and 256; 256 | 2,048 |
+   | `zk/bench/weight_audit.py` | none, it reads weights only | 2,048 |
+   | `zk/bench/x3_random.py` | 128 | 512, 512, 1,024, 1,024, 2,048 |
+   | `zk/tests/fixtures/`, used by `zk/bench/gas.py` and `agree.py`, made by `zk/tools/chain_fixtures.py` | 64; 128 | 256; 2,048 |
+   | `zk/tests/` | 64, 128, 256 | 256 |
+   | `reexec/`, which has no zero-knowledge proofs | 64, 128, 256, 512; an extrapolation goes to 4,096 | 256, 2,048; the extrapolation goes to 8,192 |
+
+   The extrapolation in `zk/REPORT.md` is different. It computes costs from formulas for models that are 4,096 (7B), 8,192 (32B, 70B) and 16,384 (500B) wide, at T = 128 and 512, and says so (HYPOTHESIS). No such proof was ever made. Of these keys only 7B at T = 128 is still accepted. A circuit for the others needs other range checks, and the estimates do not contain their cost.
+2. *Signatures.* Every recorded run signs with `sign()`, which makes the one form that both sides accept.
+3. *Packed weights.* Two scripts load a model after dropping another one. The first is `serving.py`, see above. The second is `zk/bench/x3_random.py` with its five random models, and its numbers stand. Its loading was repeated at `9b9f7ac`: no matrix came to lie where one of the same shape had been, and every model gave the same rows with and without packed weights. A mix-up would also have shown: with another model's weights the prover finds a contradiction and stops (tried on the tiny model), but all 15 recorded proofs were made and accepted. `zk/bench/detection.py`, `reexec/bench/chain.py` and `reexec/bench/attacks.py` hold two models at the same time, so the two have different addresses. All other scripts load one model.
+4. *Libraries.* No script loads both `libspot.so` and `libivl.so`. Besides, both held the same code, so a mixed call gave the right result.
+5. *Reveal.* The recorded 58,592 gas are for an ordinary account as the client and for the old code.
+6. *Shapes.* Only the two shipped keys were ever checked on chain, tiny at T = 64 and 1.1B at T = 128. Both meet all conditions of the new check. With 596 gas more, a check still costs 16.14 to 16.19 M gas.
+7. *Key-value heads.* Every model that was measured has 2 or 4 key-value heads, each shared by 2 to 8 heads. The engine had room for all of them. The GPU engine refuses more than 4 by itself.
+8. *Keys.* Every key in the measurements was made by the prover of this repository, and all of them are still accepted. The verifier takes as long as before. `make tables` gives the same tables from the recorded results, the extrapolation included.
+9. *The setting `mf`.* The presets have 5, 8 and 9.
+10. *Positions.* The scripts of this repository give every model 512 positions, and no key in the measurements has a T above 512. All 35 keys in this repository were checked number by number, 8 in `zk/tests/fixtures/` and 27 in `zk/bench/results/proofs/`. Each row of both rotary tables is what the formula gives for its position. Every other number is a size or a static shift of the model, a setting of a preset, or the root of the weight commitment. None of them holds weights.
+11. *Scheme v1.* No run used a model wider than 2,048. `extrapolation.json` in `reexec/results/` also counts v1's bytes per cell for widths of 5,120 and 8,192. That count follows from the length of the rows; v1 as built cannot commit to them. The report extrapolates v2 only.
+
 ## Commits of intllm-verify (`reexec/`)
 
 4 of 83 commits are not listed, because their subject lines name material that is not published here.

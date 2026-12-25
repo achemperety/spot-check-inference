@@ -144,7 +144,7 @@ def main():
         ub, L, d, f_, H, KV, V = dims
         Wb = nweights(dims)
         for T in (128, 512):
-            shb = sz.core.shape_only(dims, dict(pc, T=T, lnw=40))
+            shb = sz.core.shape_only(dims, dict(pc, T=T, lnw=40), key=False)      # sizes only: no key exists for 7B at T = 512 or for the wider models (PROTOCOL.md 7.3)
             lnw = 24 if name == "1.1B" else math.ceil(math.log2(shb["weight_coeffs"])) + 2
             fb = features(shb, Wb, T - 1, L, 2 * KV * 64 // 512, 512)
             p1 = predict(co2, fb) if name != "1.1B" else float(np.median([r["native_s"] for r in pv["P1"][str(T)]["runs"]]))

@@ -129,9 +129,44 @@ ub, L, d, f, H, KV, V, T (context capacity, a power of two), kP, kN, xtmax, bos,
 maxD, mD, exD, qD, qs, qw, qi, gs, gi, ga, m1, kf, li, mf, Tw, lnw, padw, jw, qr, padD, al), then the **static shifts**: residual
 rescale a[2L], rotary q and k shifts srq[L], srk[L], softmax index sidx[L]. These shifts are public; they are a few bits per layer of
 information about the model. Prover, verifier and contract refuse a key with a > 10, srq or srk outside 0..17, sidx outside 5..11,
-xtmax outside 1..507, or kN, kP outside 1..14 (section 7.3), and keys whose shape they cannot handle (d, f and 2·KV·64 multiples of
-u, H · 64 = d, T a power of two, enough random cells for the queries); VERIFIED for the native side by
-`test_parameters_outside_the_unique_range`, by reading for the contract (`Shape.read`).
+xtmax outside 1..507, or kN, kP outside 1..14 (section 7.3), keys above the sizes of section 7.3, and keys whose shape they cannot handle (d, f and 2·KV·64 multiples of
+u, H · 64 = d, KV a divisor of H, T a power of two, enough random cells for the queries); VERIFIED for the native side by
+`test_parameters_outside_the_unique_range` and `test_no_key_stops_the_verifier`, for KV in the contract by
+`test_key_value_heads_that_do_not_divide_the_heads_are_refused_by_the_contract`, for the rest of it by reading (`Shape.read`). The contract
+refuses many more shapes (section 10).
+
+**Ranges.** A client gets the key from the provider. So prover and verifier check every integer before they compute with it, since commit
+`cc5494b` (`Pub::ints` and `Pub::relations` in `prover/circuit.h`, `key_sizes` in `prover/commit.h`). The rules above and section 7.3 are
+tighter for some of them.
+
+| Integers | Range |
+| --- | --- |
+| ub, L | 6..14, 1..128 |
+| d, f | 64..2^14, 64..2^16; d/u a power of two |
+| H, KV | 1..256 |
+| V, bos | 1..2^20, 0..V − 1 |
+| T, Tw | powers of two from 2 to 2^13, T ≤ Tw, H · T a multiple of u |
+| m1, lc, ln | ub ≤ m1 ≤ lc ≤ ln ≤ 24, lc ≤ m1 + 10 |
+| padU, padD | 1..2^18; padU · u ≥ qs + 16, padD · u ≥ mD · qD; 2^(lc − ub) − padU a positive multiple of al |
+| maxD, mD, qD, qs, qw, qi, qr | 1..2^12 |
+| exD, li, kf, mf | 0..18, 0..18, 1..10, 4..16 |
+| gs, gi, ga | 0..64 |
+| lnw, padw, jw, al | 6..24, a multiple of u up to 2^24, 0..8, 1..64 |
+
+No code has more than 2^24 positions: this also limits the longest request and the folded row of the registration proof.
+
+T is also at most the number of positions of the model, because the key holds T rows of the model's rotary tables. Only the prover sees the
+model, so only the prover checks this. It refuses a larger T since commit `dbeb43d`; before, the missing rows were filled with what follows the
+tables in the model file, weights among it.
+
+**Work.** Ranges alone do not limit what a key costs its verifier. Over all its columns a proof has at most 2^22 units of witness cells and
+2^22 units of lookups, and it has at most 2^16 rows. Its requests hold at most 2^23 units of keys and values, and so do the requests of its
+columns, counted once for each column. The number of weight tiles, times one plus the tiles per table column, is at most 2^24. With 64
+columns at T = 512 the 1.1B model uses 13%, 14%, 3%, 9% and 0.05% of these. VERIFIED by a search with random keys that hang together, random
+proofs, and the cryptographic checks left out: the costliest statement took less than 5 s and 1.1 GB on 2 CPU cores.
+
+A key within these rules can still be a weak one. The number of queries and the bits of proof of work are the provider's choice, and the
+verifier does not judge them. `security` in `py/spotzk/core.py` computes what they are worth.
 
 ### 3.2 Witness of a column
 
@@ -334,7 +369,8 @@ that are no codewords (witness and folded weights), the statement moved away fro
 row that is wrong, other weights, a wrong token, residual steps looked up in the general remainder table, the review's three coordinated alternative witnesses (numerators moved by ½,
 a non-integer rescaled residual, a normalisation at shift kN − 1, each with a request committed to agree with it), other statements,
 other public parameters, a proof of another request, flipped bits, malformed proofs: none accepted. The Solidity verifier gives the same
-verdict as the native one on every honest and tampered proof tried (C5).
+verdict as the native one on every honest and tampered proof tried (C5), all of them for the two shipped shapes. For other shapes it did not
+(section 10).
 
 ### 7.3 Every rounding step has one solution, for any committed model
 
@@ -348,7 +384,7 @@ for the real model's xtmax = 475), |x| ≤ 512 · 2^9 + 2^9 below it.
 | projection | acc = 2^s Y + r | \|Y\| ≤ R(s), 0 ≤ r < 2^s, s < 22 (T_C10) | 2 R(s) 2^s < p for every s, whatever acc is (`yrange`) |
 | residual addition | acc = 2^s (x_new − x′) + r − 2^(s−1) | 0 ≤ r < 2^s, s ≤ 11 (T_RX), \|x_new\| ≤ 519,679 | two solutions would differ by δ with \|δ\| · 2^s ≥ p − 2^s, i.e. \|δ\| ≥ 1,040,383 > 2 · 519,679 |
 | residual rescale | x = 2^a x′ + r | 0 ≤ r < 2^a, a ≤ 10 (public), \|x′\| < 2^19 (LX3, LX4) | two solutions would differ by δ with \|δ\| · 2^a ≥ p − 2^a > 2^20 · 2^a |
-| normalisation | x · mant = 2^s q + r, r = lo + 2^kN hi | \|q\| ≤ 512, s minimal (one-hot witness), s ≥ kN + 1 (C11), mantissa from T_Q | minimal s ≤ 19 for \|x · mant\| < 2^28; 2^(10+s) < p; s ≥ kN + 1 keeps hi off the special entries of T_R (at s = kN − 1 there were two outputs per element); T_Q is public and its intervals do not overlap |
+| normalisation | x · mant = 2^s q + r, r = lo + 2^kN hi | \|q\| ≤ 512, s minimal (one-hot witness), s ≥ kN + 1 (C11), mantissa from T_Q | minimal s ≤ 19 for \|x · mant\| < 2^28; 2^(10+s) < p; s ≥ kN + 1 keeps hi off the special entries of T_R (at s = kN − 1 there were two outputs per element); T_Q is public and its intervals do not overlap, **up to the sizes named below** |
 | attention output, gated product | v = 2^s o + r | \|o\| ≤ 512, s minimal, s ≤ 20 | 2^(10+s) < p |
 | rotary | t = 2^sh R + r | \|R\| < 4096, sh ≤ 17 (public) | 2^(13+sh) < p |
 | softmax: scores | max, distances < 2^26, digits | T_Z, T_X | all ranges < p |
@@ -363,8 +399,23 @@ a demonstrated accepted false statement: softmax numerators were not range-check
 residual was unbounded, and a normalisation at shift kN − 1 had two outputs per element. VERIFIED: the new checks exist and the
 coordinated alternative witnesses are refused (`test_softmax_numerators_moved_by_half`, `test_rescaled_residual_with_another_remainder`,
 `test_normalisation_below_kN_plus_one`, `test_residual_steps_use_their_own_table`, `test_parameters_outside_the_unique_range`). The
-table as a whole remains HYPOTHESIS: the review found three gaps in a table the author believed complete, so this one may still miss
-one.
+table as a whole remains HYPOTHESIS: the review found three gaps in a table the author believed complete, and follow-up work after
+publication found one more (next paragraph), so this one may still miss one.
+
+**Sizes for which the row on the normalisation was wrong.** Up to commit `9b9f7ac` prover, verifier and contract accepted keys for which
+that check proves nothing:
+
+- *T ≥ 1,024.* The range limbs have SR = max(14, 6 + log2 T) bits. From SR = 16 on, two limbs cover 2^32, more than p = 2,130,706,433,
+  so every field element is a sum of two limbs. The interval check of the sum of squares (C5, C6) then accepts any mantissa, and the other
+  checks made of two limbs (C7, C8, C10) accept any shift. A false statement was accepted: a random two-layer model at T = 1,024, with one
+  wrong mantissa and another served token.
+- *d = 4,096 at T = 512, and every d ≥ 8,192.* The sum of d squares can reach d · 2^18. Together with the reach of two limbs, 2^(2 SR), it
+  must stay below p. Otherwise one sum fits two entries of T_Q.
+
+Since commit `f94b429` all three refuse a key with d · 2^18 + 2^(2 SR) > p: `Pub::derive` in `prover/circuit.h` for prover and verifier,
+`Shape.read` for the contract (VERIFIED, `tests/test_regressions.py`). What remains is T ≤ 256 with d ≤ 4,096, and T = 512 with
+d ≤ 2,048. Every key that was shipped or measured has T ≤ 512 and d ≤ 2,048. The tables may still be stored for a capacity of Tw = 2,048:
+that is no context, and the checks of a proof depend on T alone.
 
 **Fidelity is a separate matter.** The circuit computes over the field; it equals the integer engine when every accumulator stays
 below p/2 in absolute value. For the real model this holds by a wide margin (largest residual accumulator 2^21.9, largest logit
@@ -484,7 +535,7 @@ model); REPORT gives F, M₀, M₁ and the break-even against proving every colu
   ERC-8535's `ProofCheck` reports as Unverifiable when the call had less than 1/16 of its gas to spare. One real column proof
   needs 16.14–16.19 M gas of the 16,777,216 that EIP-7825 allows a transaction (VERIFIED, `tests/test_chain.py`), so a defect
   found only at the very end can come back Unverifiable instead of Invalid.
-- **Limits of the chain verifier**: one column of one request per proof, T ≤ u = 512, t ≤ 508, padU = 8, al = 8, du ≤ 8; at most
+- **Limits of the chain verifier**: one column of one request per proof, t ≤ 508, only the keys listed below; at most
   mD = 2 proofs per request commitment, which `SpotCheck` enforces by recording each consumed random row (`usedRows`); requests of
   at most 509 positions.
 - **Rotary table**: its root is in the key and the row for t is checked against it by a Merkle path; the root is not absorbed into the
@@ -492,6 +543,43 @@ model); REPORT gives F, M₀, M₁ and the break-even against proving every colu
 - **Next fork**: EIP-7976 (in Glamsterdam, EIP-7773) raises the calldata floor to 64 gas per byte; a 313 KB proof then costs
   about 20 M gas, above the cap. Options: proofs ≤ ~260 KB (fewer queries at a lower rate, or a list-decoding analysis), or two
   transactions (HYPOTHESIS; see REPORT).
+
+### Keys the contracts can judge
+
+The contracts add up tables that are cut for the shipped shape. `Shape.read` refuses every key outside this list with `Unsupported`, and
+`ProofCheck` reports that as Unverifiable. u = 2^ub cells make a unit; du = d/u, fu = f/u, au = H · T/u; p = 2,130,706,433.
+
+| Condition | In words | Where the contracts rely on it |
+| --- | --- | --- |
+| du = 4 | u is a quarter of the width: d = 256, 512, 1,024, 2,048 or 4,096 | `SpotAlgebra2._stage2`: runs that start 2 du units apart must agree modulo 8, so du ≥ 4. With du = 8 and the next row a layer would need 64 units |
+| 9 ≤ fu ≤ 16 | the MLP is 2.25 to 4 times as wide as the model, in steps of a quarter | `SpotAlgebra2._selections`: one layer to a unit; `_stage2`, `_tiles`: a layer padded to 32 units |
+| 2 ≤ L ≤ (u − 1)/2 | at least two layers | `SpotAlgebra2._layers8`, `_projectionWeights`: tables with two halves, blocks of 32 units |
+| L · au a multiple of 8 | an even number of layers at T = 64; from T = 128 on no restriction | `SpotAlgebra2._heads`: attention in blocks of 8 units |
+| T = 64, 128, 256 or 512, T ≤ u, d · 2^18 + 2^(2 SR) ≤ p | contexts up to a quarter of the width; at T = 512 only d = 2,048 | section 7.3 |
+| H = d/64, KV a divisor of H, 128 KV a multiple of u | heads of 64 dimensions, and every key-value head serves the same number of them. A KV that does not divide H is refused since commit `cc5494b`, by the native verifier too | layout |
+| 5 ≤ lc − ub ≤ 8 | rows of the main matrices of 32 to 256 units | `SpotAlgebra._matrices`: 1 to 8 blocks of 32 units |
+| m1 ≥ ub + 3 | rows of a request of at least 8 units | `SpotAlgebra._matrices`: `F.eqSplit` needs three variables |
+| mf ≥ 4 | a last vector of at least 16 elements. Prover and native verifier ask for it too, since commit `839863b` | `SpotAdapter._last` |
+| kf ≤ mf + 1 | no inner level shorter than the step that folds it | `SpotAdapter._levels` |
+| padU = 8, al = 8, jw = 0, at least 1 bit in each proof of work | as shipped | layout, `SpotAdapter._pow` |
+
+A request can still be refused under a key of this list, with the same answer: a row of its matrix must hold a whole position (L · KV · 128
+cells) and must not be longer than a row of the main matrices.
+
+**Up to commit `9b9f7ac` the contracts called honest proofs Invalid for model shapes and settings that were never shipped.** `Shape.read`
+let these keys through, and the sums then took wrong entries of the tables. An escrow that trusts such a verdict takes the deposit of an
+honest provider. Since commit `98c099f` the answer is Unverifiable.
+
+VERIFIED by a search over random models and random settings. 357 admitted keys got an answer (353 shapes: every T, width, fu and
+lc − ub of the list, 2 to 63 layers): 864 honest and 1,465 false proofs, and not one verdict that differs from the native
+verifier's. For 66 more admitted keys no request that was tried fitted a row or could be proven. 248 keys outside the list were all
+refused. At widths 2,048 and 4,096 the search used an engine changed for more key-value heads and longer rows (the engine here has room for
+more than 16 key-value heads since commit `1e1524a`). A small version of the search is a regression test
+(`test_no_honest_proof_is_called_invalid`).
+
+Whether a **false** proof could have passed for the shapes refused now was only tested in a simple way: 516 altered proofs under
+100 such keys (another next token, one flipped bit, one wrong cell), none accepted by the contracts of `9b9f7ac`. Nobody tried to build a
+proof that makes use of the wrong entries, so this is not ruled out.
 
 ---
 
@@ -527,3 +615,9 @@ not check the algebra contracts line by line, the proximity theorems for these e
 6. The rule for unprovable columns (8.4) is not built into `SpotCheck`.
 7. A dispute publishes the token sequence (6.3).
 8. Glamsterdam pricing (10).
+9. Sizes: T ≤ 512, and d ≤ 4,096, at T = 512 only d ≤ 2,048 (7.3). Larger models need range checks with other limbs. The contracts judge
+   only the keys listed in section 10. The integer engine itself takes no matrix row longer than 8,192, and only heads of 64 values: so at
+   most 128 key-value heads.
+10. The proof for the chain has 312 KB. go-ethereum's transaction pool refuses transactions above 128 KB (`txMaxSize` in
+    `core/txpool/legacypool`, read in v1.17.1), so this proof cannot travel through a default public mempool. The check was only ever run
+    on a local devnet.
