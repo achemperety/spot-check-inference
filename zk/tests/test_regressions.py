@@ -874,3 +874,33 @@ def test_outside_input_is_checked_by_more_than_an_assert(engine_of_the_copy, fla
     """`python -O` leaves asserts out. A test in reexec/ goes through the prototype's (reexec/tests/test_regressions.py); here are those of zk/ and one of the copy."""
     r = subprocess.run([sys.executable, *flags, "-c", GUARDS, engine_of_the_copy], capture_output=True, text=True, cwd=ZK)
     assert r.stdout == f"done {len(flags)}\n", (r.returncode, r.stdout[-1500:], r.stderr[-600:])
+
+
+# ---------------------------------------------------------------- defect 17: a challenge for more positions than there are
+CHALLENGE = """
+import sys
+sys.path.insert(0, "py")
+from spotzk.protocol import challenge, keccak
+h = [keccak(bytes([i])) for i in range(3)]                               # seed, request, root
+right = [challenge(*h, range(1, 9), n, k, order) for n in (2, 3, 5, 64, 129, 513) for k in sorted({0, 1, n // 2, n - 1}) for order in ("sorted", "drawn")]
+print(keccak(repr(right).encode()).hex())
+for n, k in ((1, 1), (1, 0), (0, 1), (-3, 2), (2, 2), (3, 3), (129, 129), (129, 1 << 40)):
+    for order in ("sorted", "drawn"):
+        try:
+            print(n, k, order, challenge(*h, range(1, 9), n, k, order), flush=True)
+        except ValueError:
+            pass
+        except ZeroDivisionError as e:
+            print(n, k, order, e, flush=True)
+print("done")
+"""
+
+
+def test_a_challenge_asks_only_for_positions_that_exist():
+    """`challenge` draws until it has k different positions of 1 .. n - 1. Asked for more than there are it never came back, and where there are none it divided by
+    zero. Up to all positions that there are, it returns what it returned at 9b9f7ac (the hash below)."""
+    try:
+        r = subprocess.run([sys.executable, "-c", CHALLENGE], capture_output=True, text=True, cwd=ZK, timeout=30)
+    except subprocess.TimeoutExpired as e:
+        pytest.fail(f"challenge did not come back; before that: {e.stdout}")
+    assert r.stdout == "795698eca3a8ab951554cbe6bb2b2018d4b1559d960098c6305e74af96d0c461\ndone\n", (r.stdout[-1500:], r.stderr[-600:])

@@ -55,8 +55,11 @@ def request_hash(prompt, seed_hash, new):
 
 
 def challenge(seed, req_hash, root, tokens, n, k, order="sorted"):
-    """k different positions of 1 .. n - 1, uniform, from Keccak in counter mode with rejection; sorted, or in the order drawn."""
+    """k different positions of 1 .. n - 1, uniform, from Keccak in counter mode with rejection; sorted, or in the order drawn. ValueError if there are not
+    that many, or none at all: the drawing would never end."""
     m, out, c = n - 1, [], 0
+    if m < 1 or k > m:
+        raise ValueError(f"cannot draw {k} different positions: there are {max(m, 0)}")
     lim = (1 << 64) // m * m
     base = keccak(b"spot challenge" + seed + req_hash + root + keccak(u32(*token_numbers(tokens))))
     while len(out) < k:
