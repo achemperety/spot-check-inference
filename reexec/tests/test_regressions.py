@@ -496,3 +496,107 @@ def test_the_loader_compares_every_tensor_with_the_header(tiny_dir, tmp_path, mo
     write_model(path, hdr, V=2000)
     with pytest.raises(ValueError, match="ends outside the file"):
         m.with_lib(lib)
+
+
+# ---------------------------------------------------------------- defect 15: checks of outside input that were asserts
+GUARDS = """
+import json, os, sys, types
+import numpy as np
+root, tiny, tmp = sys.argv[1:4]
+sys.path[:0] = [os.path.join(root, d) for d in ("py", "tools", "gpu")]
+from types import SimpleNamespace as NS
+from ivl.engine import IntModel, Trace
+from ivl.program import KV, Program
+from ivl.tape import Tape
+from ivl.v1 import V1
+from ivl.v2 import V2
+
+def refused(what, says, f, *a, kind=ValueError):
+    try:
+        f(*a)
+        print(what, "taken")
+    except BaseException as e:
+        if not isinstance(e, kind) or says not in str(e):
+            print(what, type(e).__name__, e)
+
+def put(name, data):
+    with open(os.path.join(tmp, name), "wb") as fh:
+        fh.write(data)
+    return os.path.join(tmp, name)
+
+with open(tiny, "rb") as fh:
+    raw = fh.read()
+at, stub, out = 16 + int.from_bytes(raw[8:16], "little"), lambda *a, **k: 0, os.path.join(tmp, "out")
+# the shape of the model, which its header says
+shape = lambda **k: NS(**dict(dict(L=2, d=256, od=256, H=4, KV=2, hd=64, gd=128), **k))
+refused("scheme v2: 8 key-value heads", "scheme v2 takes", V2, shape(d=512, od=512, H=8, KV=8, gd=64))
+refused("scheme v2: rows of another width than the heads", "scheme v2 takes", V2, shape(od=128, H=2, gd=64))
+refused("scheme v2: heads of 32 values", "scheme v2 takes", V2, shape(H=8, hd=32, gd=128))
+refused("scheme v1: heads of 32 values", "scheme v1 takes", V1, shape(H=8, hd=32, gd=128))
+refused("scheme v1: a width of 100", "scheme v1 takes", V1, shape(d=100))
+refused("dispute program: 500 positions", "a power of two", lambda: Program(IntModel(sys.argv[4]), encode=False))
+refused("loader: another kind of file", "not a model file", IntModel, put("x.imodel", b"IMODEL2" + raw[7:]))
+refused("loader: a file of three bytes", "not a model file", IntModel, put("x.imodel", b"IMO"))
+# rows that the other side opened
+m = IntModel(tiny)
+tr, tokens = Trace(m, 40, x=False, ext=False), np.arange(1, 42)
+tr.forward(tokens[:40], 1)
+P = Program(m, encode=False)
+Tape(P, KV, 1, 0, 20, tr, tokens)
+tr.O[0, 20, 3] = 512                                                     # the format of these rows ends at 511
+refused("dispute tape: a value of 11 bits in a row of 10", "outside its number format", Tape, P, KV, 1, 0, 20, tr, tokens)
+# the node
+try:
+    from ivl import chain
+except ImportError:
+    pass
+else:
+    chain.artifact = lambda name: ([], "0x")
+    receipt = NS(status=0, gasUsed=0, contractAddress="0x" + "0" * 40)
+    eth = NS(contract=lambda **k: NS(constructor=lambda *a: NS(transact=stub)), wait_for_transaction_receipt=lambda *a, **k: receipt)
+    refused("a contract that was not deployed", "Escrow was not deployed", chain.Chain.deploy, NS(acc=[0], log=[], w3=NS(eth=eth)), "Escrow", kind=RuntimeError)
+# the exporter: a downloaded checkpoint, its config and tokenizer
+import export_model as X
+recipe = X.recipe("C_pt_rms")
+model = lambda **k: NS(c=dict(dict(layers=0, hidden=256, inter=704, heads=4, kv_heads=2, head_dim=64, vocab=1000), **k), r=recipe, E=np.array([1 << 31]), e_emb=0, L=[])
+refused("exporter: heads of 128 values", "heads of 128 values", X.export, model(heads=2, head_dim=128), out, {})
+refused("exporter: a value that does not fit", "tensor E: a value does not fit", X.export, model(), out, {})
+import qfid.prompts
+sys.modules["tokenizers"] = NS(Tokenizer=NS(from_file=stub))
+qfid.prompts.tokenise, X.load_config = lambda *a: (np.zeros((1, 4), np.int64), ["x"], np.zeros((1, 4), np.int64)), lambda path: {"bos": 1}
+put("model.safetensors", b"")
+sys.argv = ["export_model.py", "--profile", "real", "--model-dir", tmp, "--out-dir", tmp]
+refused("exporter: another tokenizer", "other token ids", X.main)
+# the GPU side, without a GPU
+import ivg, pack_model, vllm_setup
+job = types.ModuleType("job")                                             # this one starts its work in the last line of the file
+job.__file__ = os.path.join(root, "gpu", "kaggle", "job.py")
+with open(job.__file__) as fh:
+    exec(compile(fh.read().rsplit("main()", 1)[0], "job.py", "exec"), job.__dict__)
+refused("a table that the kernels refuse", "table exp_tab", ivg.Gpu._table, NS(c=0, lib=NS(ivg_table=lambda *a: -1)), "exp_tab", 0, np.ones(4, np.int16))
+hdr = json.loads(raw[16:at])
+refused("packing another kind of file", "not a model file", pack_model.pack, put("x.imodel", b"IMODEL2" + raw[7:]), out)
+i = at + hdr["tensors"]["wq.0"]["offset"]
+refused("packing a weight of 11 bits", "does not fit into 10 bits", pack_model.pack, put("x.imodel", raw[:i] + (512).to_bytes(2, "little") + raw[i + 2:]), out)
+gap = at + hdr["tensors"]["c_lm"]["offset"] + 4000                        # 1,000 numbers of 4 bytes, then zeros up to the next multiple of 128
+refused("packing a file with something between its tensors", "between the tensors", pack_model.pack, put("x.imodel", raw[:gap] + b"x" + raw[gap + 1:]), out)
+refused("unpacking another kind of file", "not a packed model", pack_model.unpack, put("x.pack", b"IPACK002" + bytes(100)), out)
+vllm_setup.HF, vllm_setup.fetch = os.path.join(tmp, "hf"), lambda url, path: put(os.path.join("hf", os.path.basename(path)), b"x")
+refused("a checkpoint with another checksum", "checkpoint differs", vllm_setup.checkpoint, kind=RuntimeError)
+names = ("cuda_nvcc", "cuda_cudart", "cuda_cccl")
+job.TMP, job.sh, files = tmp, stub, [put(n + ".txz", b"x") for n in names]
+job.subprocess = NS(run=lambda *a, **k: NS(stdout=json.dumps({n: {"linux-x86_64": {"relative_path": "x", "sha256": "0"}} for n in names})))
+refused("a compiler with another checksum", "cuda_nvcc is not the file", job.step_toolkit, None, kind=SystemExit)
+print("done", __debug__)
+"""
+
+
+@pytest.mark.parametrize("flags", [["-O"], []], ids=["python -O", "python"])
+def test_outside_input_is_checked_by_more_than_an_assert(tiny_dir, tmp_path, flags):
+    """`python -O` leaves asserts out. Scheme v2 has room for four key-value heads and said so in an assert: without it a model with eight got a root that covers
+    only one of two leaves in the same slot. The other asserts that guarded a file, the shape of a model, a download, or an answer of the chain are exceptions now
+    as well. Asserts that check the code's own work are still asserts."""
+    path, odd = os.path.join(tiny_dir, "tiny.imodel"), str(tmp_path / "odd.imodel")
+    write_model(odd, read_file(path)[0], N=500)
+    r = subprocess.run([sys.executable, *flags, "-c", GUARDS, PROTOTYPE, path, str(tmp_path), odd], capture_output=True, text=True, cwd=str(tmp_path))
+    assert r.stdout == f"done {not flags}\n", (r.returncode, r.stdout[-3000:], r.stderr[-600:])

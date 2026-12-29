@@ -33,7 +33,8 @@ class Served:
         self.rq = Request(self.tokens, K, V, self.n, seed)
 
     def column(self, t, rq=0):
-        assert 1 <= t < self.n
+        if not 1 <= t < self.n:
+            raise ValueError(f"position {t}: this request has columns 1 to {self.n - 1}")
         return (rq, int(t), int(self.tokens[t]), int(self.tokens[t + 1]), int(t + 1 >= self.plen))
 
 

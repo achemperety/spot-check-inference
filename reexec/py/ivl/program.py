@@ -122,7 +122,8 @@ class Program:
         self.tail = self.cur
         ends = {}
         lS, gh = lg2(self.S), m.H // m.KV
-        assert 1 << lS == self.S
+        if 1 << lS != self.S:
+            raise ValueError("the dispute program needs a model whose number of positions is a power of two")
         for l in range(m.L):
             s, C = lay[l], dict(p0=self.lC, p1=self.C)
             self.cur = self.tail

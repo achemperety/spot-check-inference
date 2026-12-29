@@ -99,7 +99,8 @@ def step_toolkit(a):
         e = J[n]["linux-x86_64"]
         f = f"{TMP}/{n}.txz"
         sh(["curl", "-sSf", "--retry", "5", "-o", f, base + e["relative_path"]], check=True, quiet=True)
-        assert hashlib.sha256(open(f, "rb").read()).hexdigest() == e["sha256"]
+        if hashlib.sha256(open(f, "rb").read()).hexdigest() != e["sha256"]:
+            raise SystemExit(f"{n} is not the file that the list of the archive names")
         sh(["tar", "xJf", f, "-C", f"{TMP}/tk", "--strip-components=1"], check=True, quiet=True)
     if not os.path.exists(f"{TMP}/tk/lib64"):
         os.symlink("lib", f"{TMP}/tk/lib64")

@@ -827,3 +827,50 @@ def test_the_loader_compares_the_tensors_with_the_header(tiny_path, tmp_path):
                 load(path)
     write_file(path, hdr, data)
     assert sz.load_model(path).V == 1000
+
+
+# ---------------------------------------------------------------- defect 15: checks of outside input that were asserts
+GUARDS = """
+import sys, types
+sys.path.insert(0, "py")
+import numpy as np
+import spotzk as sz
+from spotzk import protocol as pt
+
+def refused(what, f, *a):
+    try:
+        f(*a)
+        print(what, "taken")
+    except ValueError:
+        pass
+    except Exception as e:
+        print(what, type(e).__name__, e)
+
+# a position that the client asks for
+z = np.zeros((2, 2, 128, 64), np.int16)
+s = pt.Served(np.arange(1, 101), 90, z, z)
+assert s.column(1) == (0, 1, 2, 3, 0) and s.column(98) == (0, 98, 99, 100, 1)
+for t in (0, 99, 100, 1000, -1, -99):
+    refused(("position", t), s.column, t)
+# a proof that the verifier refuses
+pub, roots, ns, uses, cols, proof = pt.load_case("tests/fixtures/tiny0.npz")
+ver = sz.Verifier(pub)
+assert len(sz.revealed(ver, roots, ns, cols, proof, uses)) == 7
+refused("what a refused proof reveals", sz.revealed, ver, roots, ns, cols, proof[:-1], uses)
+# the copy of the prototype
+from ivl import engine
+lib = engine.load_lib(sys.argv[1])
+engine.load_lib = lambda *a: lib
+from ivl.v2 import V2
+shape = lambda **k: types.SimpleNamespace(**dict(dict(L=2, d=256, od=256, H=4, KV=2, hd=64, gd=128), **k))
+V2(shape()), V2(shape(KV=4, gd=64))
+refused("scheme v2: 8 key-value heads", V2, shape(d=512, od=512, H=8, KV=8, gd=64))
+print("done", sys.flags.optimize)
+"""
+
+
+@pytest.mark.parametrize("flags", [["-O"], []], ids=["python -O", "python"])
+def test_outside_input_is_checked_by_more_than_an_assert(engine_of_the_copy, flags):
+    """`python -O` leaves asserts out. A test in reexec/ goes through the prototype's (reexec/tests/test_regressions.py); here are those of zk/ and one of the copy."""
+    r = subprocess.run([sys.executable, *flags, "-c", GUARDS, engine_of_the_copy], capture_output=True, text=True, cwd=ZK)
+    assert r.stdout == f"done {len(flags)}\n", (r.returncode, r.stdout[-1500:], r.stderr[-600:])

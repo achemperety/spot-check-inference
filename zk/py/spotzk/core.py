@@ -293,7 +293,8 @@ def revealed(ver, roots, ns, cols, proof, uses):
     lib().sz_log(vp(ver.h), None, 1, None)
     ok = ver.verify(roots, ns, cols, proof, uses)
     lib().sz_log(vp(ver.h), None, 0, None)
-    assert ok, ver.why
+    if not ok:
+        raise ValueError(ver.why)
     r = {}
     for k in KINDS:
         n = lib().sz_log(vp(ver.h), k.encode(), 0, None)

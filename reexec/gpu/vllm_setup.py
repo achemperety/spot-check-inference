@@ -41,7 +41,8 @@ def checkpoint():
     with open(f"{HF}/model.safetensors", "rb") as fh:
         while b := fh.read(1 << 24):
             h.update(b)
-    assert h.hexdigest() == SHA, "checkpoint differs from the one the integer model was made from"
+    if h.hexdigest() != SHA:
+        raise RuntimeError("checkpoint differs from the one the integer model was made from")
     print(f"checkpoint verified after {time.time() - t:.0f} s", flush=True)
 
 

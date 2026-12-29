@@ -108,7 +108,8 @@ class Chain:
         c = self.w3.eth.contract(abi=abi, bytecode=code)
         tx = c.constructor(*args).transact({"from": self.acc[sender], "gas": 16_000_000})
         r = self.w3.eth.wait_for_transaction_receipt(tx, poll_latency=0.01)
-        assert r.status == 1, name
+        if r.status != 1:
+            raise RuntimeError(f"{name} was not deployed")
         self.log.append(("deploy " + name, "deployer", r.gasUsed))
         return self.w3.eth.contract(address=r.contractAddress, abi=abi)
 

@@ -64,13 +64,15 @@ def export(m, path, meta):
     assert not r.bos_kv_const
     L, d, f, H, KV, hd, V = c["layers"], c["hidden"], c["inter"], c["heads"], c["kv_heads"], c["head_dim"], c["vocab"]
     lhd = int(round(np.log2(hd) / 2))
-    assert 2 ** (2 * lhd) == hd
+    if 2 ** (2 * lhd) != hd:
+        raise ValueError(f"the recipe scales scores by the root of the head size, which must be a power of two: heads of {hd} values")
     tens, lay = [], []
 
     def add(name, a, dt):
         a = np.ascontiguousarray(a)
         b = a.astype(dt)
-        assert np.array_equal(b.astype(np.int64), a.astype(np.int64)), name
+        if not np.array_equal(b.astype(np.int64), a.astype(np.int64)):
+            raise ValueError(f"tensor {name}: a value does not fit its type")
         tens.append((name, b))
 
     add("E", m.E, np.int32)
@@ -209,7 +211,8 @@ def main():
         doc = json.load(open(os.path.join(tp, "prompts_e1.json")))
         prompts, domains, cal = tokenise(doc, tok, cfg["bos"])
         ref = json.load(open(os.path.join(tp, "reference_tokens.json")))
-        assert hashlib.sha256(prompts.tobytes()).hexdigest() == ref["token_ids_sha256"], "prompt token ids differ"
+        if hashlib.sha256(prompts.tobytes()).hexdigest() != ref["token_ids_sha256"]:
+            raise ValueError("this tokenizer gives other token ids for the prompts than the reference has")
         gen_ref = np.array(ref["gen_ref"], dtype=np.int64)
         seqs = np.concatenate([prompts, gen_ref], axis=1)
         np.savez_compressed(os.path.join(a.out_dir, "tokens.npz"), prompts=prompts, gen_ref=gen_ref,

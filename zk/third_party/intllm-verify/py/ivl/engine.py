@@ -72,7 +72,8 @@ def load_lib(build="libivl.so"):
 
 def read_header(path):
     with open(path, "rb") as fh:
-        assert fh.read(8) == b"IMODEL1\0"
+        if fh.read(8) != b"IMODEL1\0":
+            raise ValueError("this is not a model file")
         n = int.from_bytes(fh.read(8), "little")
         if n > os.path.getsize(path) - 16:
             raise ValueError("this file ends before its header does")

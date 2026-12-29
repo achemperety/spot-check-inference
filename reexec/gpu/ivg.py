@@ -65,7 +65,8 @@ class Gpu:
 
     def _table(self, name, l, a):
         a = np.ascontiguousarray(a)
-        assert self.lib.ivg_table(self.c, name.encode(), l, ptr(a), a.nbytes) == 0
+        if self.lib.ivg_table(self.c, name.encode(), l, ptr(a), a.nbytes):
+            raise ValueError(f"the kernels cannot work with this model's table {name}")
 
     def _matrix(self, kind, l, ws, cs):
         ws, cs = [np.ascontiguousarray(w, np.int16) for w in ws], [np.ascontiguousarray(c, np.int32) for c in cs]
