@@ -4,6 +4,7 @@ import ctypes
 import gc
 import glob
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -383,23 +384,54 @@ def test_the_engine_has_room_for_every_number_of_key_value_heads(tmp_path):
     assert r.returncode == 0 and r.stdout == "ok\n", (r.returncode, r.stderr[-300:])
 
 
-def test_the_loader_refuses_heads_for_which_the_engine_has_no_room(tiny_path, tmp_path):
-    """The engine holds heads of 64 values and rows of 8,192: at most 128 key-value heads, each of them serving the same number of heads."""
-    from ivl.engine import IntModel
-    with open(tiny_path, "rb") as fh:
+def write_model(path, hdr, **cfg):
+    """A model file with other sizes: the header `hdr` with some of them changed, and tensors of zeros that fit them, where tools/export_model.py would put them.
+    The list of shapes is written down here a second time on purpose: the loader has its own."""
+    c, bits = dict(hdr["cfg"], **cfg), hdr["bits"]
+    d, f, V, N, hd, od, kv = c["d"], c["f"], c["V"], c["N"], c["hd"], c["H"] * c["hd"], max(0, c["KV"] * c["hd"])
+    names = [("E", "int32", V, d), ("lm", "int16", V, d), ("c_lm", "int32", V), ("cos", "int16", N, hd), ("sin", "int16", N, hd), ("exp_tab", "int16", 1 << bits["exp_index"])]
+    for l in range(c["L"]):
+        names += [(f"{k}.{l}", "int16", *s) for k, *s in (("wq", od, d), ("wk", kv, d), ("wv", kv, d), ("wo", d, od), ("wg", f, d), ("wu", f, d), ("wd", d, f))]
+        names += [(f"{k}.{l}", "int32", n) for k, n in (("c_q", od), ("c_k", kv), ("c_v", kv), ("c_g", f), ("c_u", f), ("c_o", d), ("c_d", d))] + [(f"silu.{l}", "int16", 1 << bits["act"])]
+    table, end = {}, 0
+    for name, dt, *shape in names:
+        table[name] = dict(dtype=dt, shape=shape, offset=end)
+        end += (math.prod(shape) * (4 if dt == "int32" else 2) + 127) // 128 * 128
+    write_file(path, dict(hdr, cfg=c, tensors=table), end)
+
+
+def write_file(path, hdr, data):
+    """data: the bytes behind the header, or their number (then zeros, which take no room on the disk)."""
+    h = json.dumps(hdr).encode()
+    with open(path, "wb") as fh:
+        fh.write(b"IMODEL1\0" + len(h).to_bytes(8, "little") + h)
+        fh.truncate(16 + len(h) + data) if isinstance(data, int) else fh.write(data)
+
+
+def read_file(path):
+    """(header, bytes behind it) of a model file."""
+    with open(path, "rb") as fh:
         raw = fh.read()
     at = 16 + int.from_bytes(raw[8:16], "little")
-    hdr, path = json.loads(raw[16:at]), str(tmp_path / "changed.imodel")
+    return json.loads(raw[16:at]), raw[at:]
+
+
+def test_the_loader_refuses_heads_for_which_the_engine_has_no_room(tiny_path, tmp_path):
+    """The engine holds heads of 64 values and rows of 8,192: at most 128 key-value heads, each of them serving the same number of heads. Nothing else is wrong
+    with these files: their tensors have the sizes that the header says."""
+    from ivl.engine import IntModel
+    hdr, path = read_file(tiny_path)[0], str(tmp_path / "changed.imodel")
 
     def load(**cfg):
-        h = json.dumps(dict(hdr, cfg=dict(hdr["cfg"], **cfg))).encode()
-        with open(path, "wb") as fh:
-            fh.write(raw[:8] + len(h).to_bytes(8, "little") + h + raw[at:])
+        write_model(path, hdr, **cfg)
         return IntModel(path, sz.lib())
     for cfg in (dict(), dict(KV=1), dict(KV=4), dict(H=32, KV=32), dict(H=128, KV=128)):
         load(**cfg)
-    for cfg in (dict(KV=0), dict(KV=-1), dict(KV=3), dict(KV=8), dict(H=0), dict(H=129, KV=129), dict(H=8, hd=32), dict(H=256, KV=256, hd=32), dict(H=2, hd=128)):
+    for cfg in (dict(KV=0), dict(KV=-1), dict(H=0)):
         with pytest.raises(ValueError):
+            load(**cfg)
+    for cfg in (dict(KV=3), dict(KV=8), dict(H=129, KV=129), dict(H=8, hd=32), dict(H=256, KV=256, hd=32), dict(H=2, hd=128)):
+        with pytest.raises(ValueError, match="heads of 64 values|hold 8,192 values"):
             load(**cfg)
 
 
@@ -775,3 +807,23 @@ def test_the_root_of_scheme_v1_covers_every_layer(engine_of_the_copy):
     more, with the root of a model of 64 layers (reexec/tests/test_regressions.py)."""
     r = python(LAYERS, engine_of_the_copy)
     assert r.stdout.splitlines() == ["64 layers outside the root: 0", "65 refused", "80 refused"], (r.stdout, r.stderr[-300:])
+
+
+# ---------------------------------------------------------------- defect 14: a model file whose tensors are not the ones that its header describes
+def test_the_loader_compares_the_tensors_with_the_header(tiny_path, tmp_path):
+    """The loader is the same code as in reexec/, where a test goes through every tensor (reexec/tests/test_regressions.py). It gave the engine pointers to the
+    tensors and the sizes in the header without comparing the two. With a header that names 1,040 tokens and tables of 1,000 the engine read on into the next
+    tensors; with rotary tables that lie on a weight matrix the public key would hold weights."""
+    hdr, data = read_file(tiny_path)
+    path, table = str(tmp_path / "changed.imodel"), hdr["tensors"]
+    weights = table["wq.0"]["offset"]
+    changed = [dict(hdr, cfg=dict(hdr["cfg"], **cfg)) for cfg in (dict(V=1040), dict(N=700), dict(f=768))]
+    changed += [dict(hdr, tensors=dict(table, **{k: dict(table[k], offset=weights)})) for k in ("cos", "sin")]
+    changed += [dict(hdr, tensors=dict(table, cos=dict(table["cos"], shape=[256, 64])))]
+    for h, size in [(h, len(data)) for h in changed] + [(hdr, len(data) - 128)]:
+        write_file(path, h, data[:size])
+        for load in (sz.load_model, lambda p: sz.Prover(p, "tiny", T=128)):
+            with pytest.raises(ValueError, match="tensor"):
+                load(path)
+    write_file(path, hdr, data)
+    assert sz.load_model(path).V == 1000

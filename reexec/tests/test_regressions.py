@@ -3,6 +3,7 @@ published commit 9b9f7ac."""
 import ctypes
 import gc
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -262,23 +263,54 @@ def test_the_engine_has_room_for_every_number_of_key_value_heads(tmp_path):
     assert r.returncode == 0 and r.stdout == "ok\n", (r.returncode, r.stderr[-300:])
 
 
-def test_the_loader_refuses_heads_for_which_the_engine_has_no_room(tiny_dir, tmp_path):
-    """The engine holds heads of 64 values and rows of 8,192: at most 128 key-value heads, each of them serving the same number of heads."""
-    from ivl.engine import IntModel
-    with open(os.path.join(tiny_dir, "tiny.imodel"), "rb") as fh:
+def write_model(path, hdr, **cfg):
+    """A model file with other sizes: the header `hdr` with some of them changed, and tensors of zeros that fit them, where tools/export_model.py would put them.
+    The list of shapes is written down here a second time on purpose: the loader has its own."""
+    c, bits = dict(hdr["cfg"], **cfg), hdr["bits"]
+    d, f, V, N, hd, od, kv = c["d"], c["f"], c["V"], c["N"], c["hd"], c["H"] * c["hd"], max(0, c["KV"] * c["hd"])
+    names = [("E", "int32", V, d), ("lm", "int16", V, d), ("c_lm", "int32", V), ("cos", "int16", N, hd), ("sin", "int16", N, hd), ("exp_tab", "int16", 1 << bits["exp_index"])]
+    for l in range(c["L"]):
+        names += [(f"{k}.{l}", "int16", *s) for k, *s in (("wq", od, d), ("wk", kv, d), ("wv", kv, d), ("wo", d, od), ("wg", f, d), ("wu", f, d), ("wd", d, f))]
+        names += [(f"{k}.{l}", "int32", n) for k, n in (("c_q", od), ("c_k", kv), ("c_v", kv), ("c_g", f), ("c_u", f), ("c_o", d), ("c_d", d))] + [(f"silu.{l}", "int16", 1 << bits["act"])]
+    table, end = {}, 0
+    for name, dt, *shape in names:
+        table[name] = dict(dtype=dt, shape=shape, offset=end)
+        end += (math.prod(shape) * (4 if dt == "int32" else 2) + 127) // 128 * 128
+    write_file(path, dict(hdr, cfg=c, tensors=table), end)
+
+
+def write_file(path, hdr, data):
+    """data: the bytes behind the header, or their number (then zeros, which take no room on the disk)."""
+    h = json.dumps(hdr).encode()
+    with open(path, "wb") as fh:
+        fh.write(b"IMODEL1\0" + len(h).to_bytes(8, "little") + h)
+        fh.truncate(16 + len(h) + data) if isinstance(data, int) else fh.write(data)
+
+
+def read_file(path):
+    """(header, bytes behind it) of a model file."""
+    with open(path, "rb") as fh:
         raw = fh.read()
     at = 16 + int.from_bytes(raw[8:16], "little")
-    hdr, path = json.loads(raw[16:at]), str(tmp_path / "changed.imodel")
+    return json.loads(raw[16:at]), raw[at:]
+
+
+def test_the_loader_refuses_heads_for_which_the_engine_has_no_room(tiny_dir, tmp_path):
+    """The engine holds heads of 64 values and rows of 8,192: at most 128 key-value heads, each of them serving the same number of heads. Nothing else is wrong
+    with these files: their tensors have the sizes that the header says."""
+    from ivl.engine import IntModel
+    hdr, path = read_file(os.path.join(tiny_dir, "tiny.imodel"))[0], str(tmp_path / "changed.imodel")
 
     def load(**cfg):
-        h = json.dumps(dict(hdr, cfg=dict(hdr["cfg"], **cfg))).encode()
-        with open(path, "wb") as fh:
-            fh.write(raw[:8] + len(h).to_bytes(8, "little") + h + raw[at:])
+        write_model(path, hdr, **cfg)
         return IntModel(path)
     for cfg in (dict(), dict(KV=1), dict(KV=4), dict(H=32, KV=32), dict(H=128, KV=128)):
         load(**cfg)
-    for cfg in (dict(KV=0), dict(KV=-1), dict(KV=3), dict(KV=8), dict(H=0), dict(H=129, KV=129), dict(H=8, hd=32), dict(H=256, KV=256, hd=32), dict(H=2, hd=128)):
+    for cfg in (dict(KV=0), dict(KV=-1), dict(H=0)):
         with pytest.raises(ValueError):
+            load(**cfg)
+    for cfg in (dict(KV=3), dict(KV=8), dict(H=129, KV=129), dict(H=8, hd=32), dict(H=256, KV=256, hd=32), dict(H=2, hd=128)):
+        with pytest.raises(ValueError, match="heads of 64 values|hold 8,192 values"):
             load(**cfg)
 
 
@@ -398,3 +430,69 @@ def test_scheme_v1_takes_only_layers_that_are_in_its_tree():
             assert s.commit(tr, 2).root != root, l
             a[l].flat[0] = was
     assert s.commit(tr, 2).root == root
+
+
+# ---------------------------------------------------------------- defect 14: a model file whose tensors are not the ones that its header describes
+def test_the_loader_compares_every_tensor_with_the_header(tiny_dir, tmp_path, monkeypatch):
+    """The engine gets pointers to the tensors and the sizes in the header, and nobody compared the two: with a header that names 1,040 tokens and tables of 1,000
+    the engine read on into the next tensors. Files from the exporter are consistent; a damaged or hand-made one need not be. Such a file must be refused before
+    anything but its header is read."""
+    from ivl import engine
+    hdr, data = read_file(os.path.join(tiny_dir, "tiny.imodel"))
+    path, lib, alloc, read, taken = str(tmp_path / "changed.imodel"), engine.load_lib(), engine.alloc, [], []
+    monkeypatch.setattr(engine, "alloc", lambda n: read.append(n) or alloc(n))
+
+    def must_refuse(what, h, size=len(data)):
+        write_file(path, h, size)                            # or the bytes themselves
+        read.clear()
+        try:
+            engine.IntModel(path, lib)
+            taken.append(what)
+        except ValueError:
+            taken.extend([what] * len(read))
+        except (TypeError, KeyError, IndexError) as e:
+            taken.append((what, type(e).__name__))
+    good = engine.IntModel(os.path.join(tiny_dir, "tiny.imodel"), lib)
+    # sizes that the tensors do not have, and sizes that are none
+    for k, values in dict(V=(1040, 999), N=(700, 64), f=(768, 640), d=(320, 192), H=(6, 2), KV=(4, 1), L=(3, 1), hd=(32,)).items():
+        for v in (*values, 0, -1, hdr["cfg"][k] + 0.5, str(hdr["cfg"][k]), None, True):
+            must_refuse((k, v), dict(hdr, cfg=dict(hdr["cfg"], **{k: v})))
+    for k in ("act", "exp_index"):
+        for v in (hdr["bits"][k] - 1, hdr["bits"][k] + 1, 0, -1, 31, 10**13, None):
+            must_refuse((k, v), dict(hdr, bits=dict(hdr["bits"], **{k: v})))
+    # one tensor at a time: another type, shape or position
+    names, end = list(hdr["tensors"]), len(data)
+    for j, name in enumerate(names):
+        i = hdr["tensors"][name]
+        dt, shape, at = i["dtype"], i["shape"], i["offset"]
+        other = [dict(dtype="int32" if dt == "int16" else "int16"), dict(dtype="u" + dt), dict(dtype=None), dict(shape=[shape[0] + 1, *shape[1:]]), dict(shape=[shape[0] - 1, *shape[1:]]), dict(shape=[*shape, 1]),
+                 dict(shape=[math.prod(shape) // 2, 2]), dict(shape=[]), dict(shape=None), dict(offset=at - 128), dict(offset=at + 2), dict(offset=at + 64), dict(offset=-128), dict(offset=end), dict(offset=1 << 62),
+                 dict(offset=at + 0.5), dict(offset=str(at)), dict(offset=None), dict(offset=hdr["tensors"][names[j - 1]]["offset"])]
+        for c in other + [dict(shape=shape[::-1])] * (len(shape) == 2 and shape[0] != shape[1]):
+            must_refuse((name, c), dict(hdr, tensors=dict(hdr["tensors"], **{name: dict(i, **c)})))
+        rest = {k: v for k, v in hdr["tensors"].items() if k != name}
+        must_refuse((name, "missing"), dict(hdr, tensors=rest))
+        must_refuse((name, "renamed"), dict(hdr, tensors=dict(rest, other=i)))
+    must_refuse("one too many", dict(hdr, tensors=dict(hdr["tensors"], other=dict(dtype="int16", shape=[1], offset=end))), end + 128)
+    # a file that ends too early
+    for size in (end - 1, end - 128, end // 2, 0):
+        must_refuse(("size", size), hdr, size)
+    # tensors that fit the header, which says that there are no tokens, no positions, ...
+    for k in ("V", "N", "f", "d", "L"):
+        write_model(path, hdr, **{k: 0})
+        must_refuse((k, "0 throughout"), *read_file(path))
+    assert not taken, f"{len(taken)} files were taken, or read first: {taken[:6]}"
+    with open(path, "wb") as fh:
+        fh.write(b"IMODEL1\0" + (1 << 40).to_bytes(8, "little") + json.dumps(hdr).encode())
+    with pytest.raises(ValueError, match="ends before its header"):
+        engine.IntModel(path, lib)
+    # what is no defect: bytes behind the last tensor, and gaps between tensors
+    moved = {k: dict(i, offset=i["offset"] + 4096) for k, i in hdr["tensors"].items()}
+    for h, d in ((hdr, data), (hdr, data + bytes(1000)), (dict(hdr, tensors=moved), bytes(4096) + data)):
+        write_file(path, h, d)
+        m = engine.IntModel(path, lib)
+        assert list(m.t) == names and all(np.array_equal(m.t[k], good.t[k]) and m.t[k].dtype == good.t[k].dtype for k in names)
+    # another model object on the same memory reads the header again: by then the file may be a larger model
+    write_model(path, hdr, V=2000)
+    with pytest.raises(ValueError, match="ends outside the file"):
+        m.with_lib(lib)

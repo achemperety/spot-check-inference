@@ -1,9 +1,9 @@
 """ctypes binding of the C engine and the `.imodel` loader."""
 import ctypes as C
 import json
+import math
 import mmap
 import os
-import struct
 import threading
 import weakref
 
@@ -73,8 +73,38 @@ def load_lib(build="libivl.so"):
 def read_header(path):
     with open(path, "rb") as fh:
         assert fh.read(8) == b"IMODEL1\0"
-        (n,) = struct.unpack("<Q", fh.read(8))
+        n = int.from_bytes(fh.read(8), "little")
+        if n > os.path.getsize(path) - 16:
+            raise ValueError("this file ends before its header does")
         return json.loads(fh.read(n)), 16 + n
+
+
+def tensor_places(hdr, size):
+    """(position, type, shape) of every tensor of a model file, by name. engine.c gets bare pointers and the sizes in the header, and reads as much as these
+    say: ValueError unless each tensor has the type and shape that follow from them, starts at a multiple of 128 bytes as tools/export_model.py writes it, and
+    ends before the next one starts and within the `size` bytes that follow the header."""
+    c, b, have = hdr["cfg"], hdr["bits"], hdr["tensors"]
+    L, d, f, H, KV, hd, V, N, act, idx = sizes = [c[k] for k in ("L", "d", "f", "H", "KV", "hd", "V", "N")] + [b["act"], b["exp_index"]]
+    if any(type(x) is not int or x < 1 for x in sizes) or max(act, idx) > 30 or len(have) != 6 + len(WK) * L:
+        raise ValueError("the header has sizes that are no whole numbers above 0, or not as many tensors as its layers need")
+    od, kv = H * hd, KV * hd
+    shape = {"E": (V, d), "lm": (V, d), "c_lm": (V,), "cos": (N, hd), "sin": (N, hd), "exp_tab": (1 << idx,)}
+    layer = {"wq": (od, d), "wk": (kv, d), "wv": (kv, d), "wo": (d, od), "wg": (f, d), "wu": (f, d), "wd": (d, f), "silu": (1 << act,),
+             "c_q": (od,), "c_k": (kv,), "c_v": (kv,), "c_o": (d,), "c_g": (f,), "c_u": (f,), "c_d": (d,)}
+    shape.update((f"{k}.{l}", n) for l in range(L) for k, n in layer.items())
+    out, end = {}, 0
+    for name, i in have.items():
+        dt = "int32" if name == "E" or name.startswith("c_") else "int16"
+        if name not in shape or i["dtype"] != dt or i["shape"] != list(shape[name]) or type(i["offset"]) is not int:
+            raise ValueError(f"tensor {name}: not the type and shape that the sizes in the header ask for")
+        out[name] = i["offset"], np.dtype(dt), shape[name]
+    for name, (at, dt, n) in sorted(out.items(), key=lambda t: t[1][0]):
+        if at % 128 or at < end:
+            raise ValueError(f"tensor {name}: does not start where a tensor can start, or lies on another one")
+        end = at + math.prod(n) * dt.itemsize
+    if end > size:
+        raise ValueError(f"tensor {name}: ends outside the file")
+    return out
 
 
 def alloc(nbytes):
@@ -103,6 +133,8 @@ class IntModel:
     def __init__(self, path, lib=None, _share=None):
         self.path, self.lib = path, lib or load_lib()
         self.hdr, base = read_header(path)
+        size = os.path.getsize(path) - base if _share is None else _share.nbytes
+        places = tensor_places(self.hdr, size)               # before anything else is read, and long before the engine gets a pointer
         c = self.hdr["cfg"]
         self.L, self.d, self.f, self.H, self.KV, self.hd, self.V, self.N = (c[k] for k in ("L", "d", "f", "H", "KV", "hd", "V", "N"))
         if self.hd != 64 or self.H < 1 or self.KV < 1 or self.H % self.KV:
@@ -111,7 +143,6 @@ class IntModel:
         if max(self.d, self.od, self.f) > 8192:              # so at most 128 heads, and KV_MAX = 128 in engine.c
             raise ValueError("the row buffers in engine.c hold 8,192 values; this model has wider rows")
         if _share is None:
-            size = os.path.getsize(path) - base
             self.buf = alloc(size)
             with open(path, "rb") as fh:
                 fh.seek(base)
@@ -121,10 +152,8 @@ class IntModel:
         else:
             self.buf = _share
         self.t = {}
-        for name, i in self.hdr["tensors"].items():
-            dt = np.dtype(i["dtype"])
-            n = int(np.prod(i["shape"]))
-            self.t[name] = self.buf[i["offset"]:i["offset"] + n * dt.itemsize].view(dt).reshape(i["shape"])
+        for name, (at, dt, shape) in places.items():
+            self.t[name] = self.buf[at:at + math.prod(shape) * dt.itemsize].view(dt).reshape(shape)
         self.lay = (CLayer * self.L)()
         for l in range(self.L):
             for k in WK:
