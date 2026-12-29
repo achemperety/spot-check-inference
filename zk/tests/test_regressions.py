@@ -589,15 +589,21 @@ print(V1(m).commit(tr, 96).root.hex())
 """
 
 
-def test_the_copy_of_scheme_v1_takes_only_rows_that_have_slots_of_their_own(tmp_path):
-    """third_party/intllm-verify/py/ivl/v1.py is the same code as in reexec/, where a test says more (reexec/tests/test_regressions.py). The last line is the
-    root of the shipped tiny model, as at 9b9f7ac."""
+@pytest.fixture(scope="module")
+def engine_of_the_copy(tmp_path_factory):
+    """The engine library that the prototype's own modules need and zk/ does not build."""
     cc = shutil.which("gcc") or shutil.which("cc")
     if not cc:
         pytest.skip("no C compiler")
-    lib, engine = str(tmp_path / "libivl.so"), os.path.join(ZK, "third_party", "intllm-verify", "engine")
+    lib, engine = str(tmp_path_factory.mktemp("engine") / "libivl.so"), os.path.join(ZK, "third_party", "intllm-verify", "engine")
     subprocess.run([cc, "-O2", "-march=native", "-fopenmp", "-fPIC", "-shared", "-w", "-o", lib, *(os.path.join(engine, f) for f in ("engine.c", "keccak.c", "commit.c"))], check=True)
-    r = python(SCHEME_V1, lib, os.path.join(ZK, "data", "tiny", "tiny.imodel"))
+    return lib
+
+
+def test_the_copy_of_scheme_v1_takes_only_rows_that_have_slots_of_their_own(engine_of_the_copy):
+    """third_party/intllm-verify/py/ivl/v1.py is the same code as in reexec/, where a test says more (reexec/tests/test_regressions.py). The last line is the
+    root of the shipped tiny model, as at 9b9f7ac."""
+    r = python(SCHEME_V1, engine_of_the_copy, os.path.join(ZK, "data", "tiny", "tiny.imodel"))
     assert r.stdout.splitlines() == ["4096 taken", "4160 refused", "8192 refused", "93d754761a23ede94b2feeac16a50e83c14c282445b66086ae0d2301f769ccfa"], (r.stdout, r.stderr[-300:])
 
 
@@ -735,3 +741,37 @@ def test_a_statement_for_the_contract_holds_whole_token_numbers():
         for col in ((0, 5, x, 7, 1), (0, 5, 7, x, 1)):
             with pytest.raises(ValueError):
                 chain.statement(h, 100, 0, col)
+
+
+# ---------------------------------------------------------------- defect 13: scheme v1 forgot every layer after the 64th (the copy of the prototype)
+LAYERS = """
+import sys, types
+sys.path.insert(0, "third_party/intllm-verify/py")
+import numpy as np
+from ivl import engine
+lib = engine.load_lib(sys.argv[1])
+engine.load_lib = lambda *a: lib
+from ivl.v1 import V1
+
+for L in (64, 65, 80):
+    try:
+        s = V1(types.SimpleNamespace(L=L, d=128, od=128, H=2, KV=1, hd=64))
+    except ValueError:
+        print(L, "refused")
+        continue
+    z = lambda *shape: np.zeros(shape, np.int16)
+    tr = types.SimpleNamespace(K=z(L, 1, 2, 64), V=z(L, 1, 2, 64), O=z(L, 2, 128), X=z(L, 2, 128).astype(np.int32), SO=z(L, 2), EXT=z(L, 2, 1, 2))
+    root, lost = s.commit(tr, 2).root, []
+    for l in range(L):
+        tr.O[l, 0, 0] = 1
+        lost += [l] * (s.commit(tr, 2).root == root)
+        tr.O[l, 0, 0] = 0
+    print(L, "layers outside the root:", len(lost))
+"""
+
+
+def test_the_root_of_scheme_v1_covers_every_layer(engine_of_the_copy):
+    """The tree of scheme v1 has room for 64 layers. The leaves of further layers lay outside it, and the root did not change with them. A test in reexec/ says
+    more, with the root of a model of 64 layers (reexec/tests/test_regressions.py)."""
+    r = python(LAYERS, engine_of_the_copy)
+    assert r.stdout.splitlines() == ["64 layers outside the root: 0", "65 refused", "80 refused"], (r.stdout, r.stderr[-300:])

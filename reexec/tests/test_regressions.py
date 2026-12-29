@@ -368,3 +368,33 @@ def test_the_engine_refuses_tokens_that_the_model_does_not_have(tiny_dir, m):
     assert r.returncode == 0 and r.stdout == "done\n", (r.returncode, r.stdout[-1500:], r.stderr[-300:])
     for prompt, new in (([0, m.V - 1, 7], 4), ([1] * m.N, 1), ([1, 2], m.N - 1)):        # the largest that fit
         assert len(greedy(m, prompt, new, x=False, ext=False)[0]) == new
+
+
+# ---------------------------------------------------------------- defect 13: scheme v1 forgot every layer after the 64th
+def layers_of_numbers(L, n=2, KV=1, d=128):
+    """A model of L layers and a trace of n tokens, as far as scheme v1 looks at them. The numbers mean nothing."""
+    def z(bits, dt, *shape):
+        return ((np.arange(np.prod(shape), dtype=np.int64) * 40503 + bits) % (1 << bits) - (1 << bits - 1)).reshape(shape).astype(dt)
+    return (types.SimpleNamespace(L=L, d=d, od=d, H=d // 64, KV=KV, hd=64),
+            types.SimpleNamespace(K=z(12, np.int16, L, KV, n, 64), V=z(10, np.int16, L, KV, n, 64), O=z(10, np.int16, L, n, d), X=z(20, np.int32, L, n, d),
+                                  SO=z(5, np.int32, L, n), EXT=z(20, np.int32, L, n, KV, 2)))
+
+
+def test_scheme_v1_takes_only_layers_that_are_in_its_tree():
+    """Each layer takes a 64th of the tree of scheme v1. The leaves of further layers lay outside it: with 80 layers, whatever the provider had computed in the
+    last 16 could be changed without changing the root that he had signed."""
+    from ivl.v1 import V1
+    for L in (65, 80, 126):
+        with pytest.raises(ValueError):
+            V1(layers_of_numbers(L)[0])
+    m, tr = layers_of_numbers(64)
+    s = V1(m)
+    root = s.commit(tr, 2).root
+    assert root.hex() == "15b23bc29fe3505ec437edf0607ea107a948c73cb0a86db03734382a5e94bdaf"      # as at 9b9f7ac
+    for l in range(64):                                      # at the largest number of layers each one changes the root, whatever changes in it
+        for a in (tr.K, tr.V, tr.O, tr.X, tr.SO, tr.EXT):
+            was = a[l].flat[0]
+            a[l].flat[0] = was ^ 1
+            assert s.commit(tr, 2).root != root, l
+            a[l].flat[0] = was
+    assert s.commit(tr, 2).root == root

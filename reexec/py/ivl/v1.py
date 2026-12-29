@@ -24,6 +24,9 @@ class V1:
         # the next one, and of two leaves in one slot the root covers only one.
         if self.nO > 64 or self.nX > 128:
             raise ValueError("scheme v1 has room for rows of at most 4,096 values; this model has wider ones")
+        # Every layer takes a 64th of the tree. The leaves of further layers would lie outside it, and the root does not change with what lies there.
+        if m.L > 64:
+            raise ValueError("scheme v1 has room for 64 layers; this model has more")
 
     def tau(self, n):
         return max(1, math.ceil(math.log(max(n, 2), 4) - 1e-9))
