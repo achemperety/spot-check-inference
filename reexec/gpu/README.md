@@ -5,7 +5,7 @@
 | `ivg.cu` | All kernels (exact matrix products on the int8 or the FP16 tensor cores, norms, attention, activation, argmax, leaf packing, Keccak tree) and the C interface. One source for nvcc and for the emulator |
 | `settings.json` | The kernels in use. Tests, measurements and the final run all start from it; `tune.py` proposes changes |
 | `emu.h` | CPU emulator for the CUDA subset used: fibers, barriers in random order, shared memory with junk and guards, warp operations, tensor-core instructions. Stops if an FP32 accumulator could round in any order of addition |
-| `ivg.py` | Python binding; `serve()` runs requests with continuous batching |
+| `ivg.py` | Python binding; `serve()` runs requests with continuous batching. Refuses token numbers that the model does not have |
 | `test_kernels.py` | Check C1: every kernel against the CPU engine or written-out 64-bit formulas |
 | `mutants.py` | Spoils the bounds that keep the FP32 sums exact, one at a time, and checks that the tests notice |
 | `test_roots.py` | Checks C2 and C3: golden roots, argmax digests, tokens, at batch 1, 8, 32, alone and mixed |
@@ -23,5 +23,7 @@ Emulator build and tests (no GPU; the kernel list takes about ten minutes on two
     cd gpu && g++ -std=c++17 -O2 -march=native -fopenmp -fPIC -shared -DEMU -x c++ ivg.cu -o libivg_emu.so && cd ..
     python gpu/test_kernels.py --lib gpu/libivg_emu.so --model data/tiny/tiny.imodel --maxrows 512
     python gpu/test_roots.py --lib gpu/libivg_emu.so --tiny --nprompts 24
+
+`make test` in `reexec/` builds the emulator too, for the regression test of what `ivg.py` and `ivg_forward` refuse.
 
 GPU build: `nvcc -arch=sm_75 -O3 -std=c++17 --shared -Xcompiler -fPIC gpu/ivg.cu -o libivg_cuda.so`

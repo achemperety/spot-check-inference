@@ -13,7 +13,7 @@ share of requests, and an on-chain dispute that ends in one integer step.
 
 ## Set-up
 
-Linux on x86-64 with gcc, clang, Python 3.11 or newer, Node. AVX-512 (VNNI, VBMI) and AMX are used if present; everything also runs, slowly, on plain SSE2.
+Linux on x86-64 with gcc, g++, clang, Python 3.11 or newer, Node. AVX-512 (VNNI, VBMI) and AMX are used if present; everything also runs, slowly, on plain SSE2.
 
 ```bash
 pip install numpy scipy cffi pytest tokenizers==0.23.3 web3 pycryptodome

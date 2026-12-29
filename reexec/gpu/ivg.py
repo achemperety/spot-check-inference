@@ -1,11 +1,18 @@
-"""Python side of the CUDA port: loads a model onto one GPU (or into the emulator) and runs batches of requests."""
+"""Python side of the CUDA port: loads a model onto one GPU (or into the emulator) and runs batches of requests.
+
+Token numbers come from outside. `Request`, `serve`, `Gpu.job` and `Gpu.forward` raise ValueError unless each is a whole number from 0 to V - 1. In
+particular -1 never gets through: to the kernels it means "the last greedy token of this slot", which may be the last one of another client's answer."""
 import ctypes as C
 import json
 import os
+import sys
 
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "py"))
+from ivl.engine import token_numbers  # noqa: E402
+
 KINDS = [("wq", "wk", "wv"), ("wo",), ("wg", "wu"), ("wd",)]
 CK = {"wq": "c_q", "wk": "c_k", "wv": "c_v", "wo": "c_o", "wg": "c_g", "wu": "c_u", "wd": "c_d", "lm": "c_lm"}
 
@@ -77,9 +84,13 @@ class Gpu:
         self.lib.ivg_close(self.c)
         self.c = None
 
-    def forward(self, slot, pos, tok, lm=None):
-        """lm: None = greedy token after every row; else indices of rows. Returns the greedy tokens."""
-        s, p, t = (np.ascontiguousarray(a, np.int32) for a in (slot, pos, tok))
+    def forward(self, slot, pos, tok, lm=None, last=()):
+        """lm: None = greedy token after every row; else indices of rows. last: indices of rows that take the last greedy token of their slot in place of
+        tok; ivg_forward refuses them unless the same request has computed that token. Returns the greedy tokens."""
+        s, p, t = np.ascontiguousarray(slot, np.int32), np.ascontiguousarray(pos, np.int32), token_numbers(tok, self.m.V).copy()
+        if not len(s) == len(p) == len(t):
+            raise ValueError("each row has one slot, one position and one token")
+        t[np.asarray(last, np.int64)] = -1
         q = None if lm is None else np.ascontiguousarray(lm, np.int32)
         r = self.lib.ivg_forward(self.c, len(s), ptr(s), ptr(p), ptr(t), -1 if q is None else len(q), ptr(q))
         if r:
@@ -96,7 +107,7 @@ class Gpu:
 
     def job(self, prompts, G, roots=False):
         """B equal-length prompts, G greedy tokens each. Returns (tokens, roots or None, seconds, seconds to the first token)."""
-        p = np.ascontiguousarray(prompts, np.int32)
+        p = np.stack([token_numbers(q, self.m.V) for q in prompts])
         gen, r, t = np.empty((len(p), G), np.int32), np.empty((len(p), 32), np.uint8) if roots else None, C.c_double()
         s = self.lib.ivg_job(self.c, len(p), p.shape[1], G, ptr(p), ptr(gen), ptr(r), C.byref(t))
         if s < 0:
@@ -126,10 +137,11 @@ class Gpu:
 
 
 class Request:
-    """tokens: prompt; gen: number of greedy tokens (0 = one teacher-forced pass whose argmaxes are all kept)."""
+    """tokens: prompt; gen: number of greedy tokens (0 = one teacher-forced pass whose argmaxes are all kept). Whether the model has the tokens is
+    for `serve` to say."""
 
     def __init__(self, name, tokens, gen):
-        self.name, self.tokens, self.gen = name, np.asarray(tokens, np.int32), gen
+        self.name, self.tokens, self.gen = name, token_numbers(tokens), gen
         self.out, self.root, self.slot, self.pos = [], None, None, 0
 
     @property
@@ -139,14 +151,18 @@ class Request:
 
 def serve(g, reqs, batch, slots=None):
     """Continuous batching: at most `batch` requests at a time, a waiting one enters as soon as a slot is free, so prompts and
-    single decode rows of different requests share a step. A prompt that does not fit into the step is split."""
-    free, wait, run, steps = list(range(batch))[::-1] if slots is None else list(slots)[::-1], list(reqs)[::-1], [], 0
+    single decode rows of different requests share a step. A prompt that does not fit into the step is split. ValueError, before anything is
+    computed, if one of the requests has a token that the model does not have."""
+    reqs = list(reqs)
+    for r in reqs:
+        r.tokens = token_numbers(r.tokens, g.m.V)
+    free, wait, run, steps = list(range(batch))[::-1] if slots is None else list(slots)[::-1], reqs[::-1], [], 0
     while wait or run:
         while wait and free:
             r = wait.pop()
             r.slot, r.pos, r.out = free.pop(), 0, []
             run.append(r)
-        sl, ps, tk, lm, back, nlm = [], [], [], [], [], 0
+        sl, ps, tk, lm, last, back, nlm = [], [], [], [], [], [], 0
         for r in run:
             room = g.maxrows - len(sl)
             if r.pos < len(r.tokens):
@@ -164,12 +180,12 @@ def serve(g, reqs, batch, slots=None):
                 k = 1
                 if room < 1 or nlm >= g.maxlm:
                     continue
-                lm.append(len(sl)); back.append(r); nlm += 1
-                tk.append(-1)
+                lm.append(len(sl)); last.append(len(sl)); back.append(r); nlm += 1
+                tk.append(0)
             sl += [r.slot] * k
             ps += range(r.pos, r.pos + k)
             r.pos += k
-        for r, a in zip(back, g.forward(sl, ps, tk, lm)):
+        for r, a in zip(back, g.forward(sl, ps, tk, lm, last)):
             r.out.append(int(a))
         steps += 1
         done = [r for r in run if r.pos == r.rows]

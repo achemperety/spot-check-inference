@@ -600,3 +600,118 @@ def test_outside_input_is_checked_by_more_than_an_assert(tiny_dir, tmp_path, fla
     write_model(odd, read_file(path)[0], N=500)
     r = subprocess.run([sys.executable, *flags, "-c", GUARDS, PROTOTYPE, path, str(tmp_path), odd], capture_output=True, text=True, cwd=str(tmp_path))
     assert r.stdout == f"done {not flags}\n", (r.returncode, r.stdout[-3000:], r.stderr[-600:])
+
+
+# ---------------------------------------------------------------- defect 16: on the GPU a request could be computed from another request's last token
+LAST = """
+import os, sys
+import numpy as np
+root, tiny, so = sys.argv[1:4]
+sys.path[:0] = [os.path.join(root, d) for d in ("py", "gpu")]
+import ivg
+from ivl.engine import IntModel, greedy
+from ivl.v2 import V2
+m, lib = IntModel(tiny), ivg.load(so)
+
+def wrong(*a):
+    print(*a, flush=True)                                                # at 9b9f7ac the process ends further down
+
+def engine(**k):
+    g = ivg.Gpu(m, lib, **dict(dict(B=2, Tmax=64, maxrows=32, maxlm=32), **k))
+    g.capture(True)
+    return g
+
+def right(prompt, new):                                                  # tokens and root from the CPU engine
+    out, tr = greedy(m, prompt, new, x=False, ext=False)
+    return out.tolist(), V2(m).commit(tr, len(prompt) + new - 1).root.hex()
+
+def serve(g, batch, *asked):
+    reqs = [ivg.Request("", *a) for a in asked]
+    ivg.serve(g, reqs, batch)
+    return [(r.out, r.root) for r in reqs]
+
+g = engine()
+for i in range(3):
+    [(out, _), _] = serve(g, 2, ([5 + i, 8, 7], 4), ([3], 1))            # after these two both slots have a last token
+    try:
+        got = serve(g, 1, ([-1], 4))[0][0]
+        wrong("the request before ended with", out[-1], "and the answer to [-1] is", got, "- the answer to the request [that token] is", right([out[-1]], 4)[0])
+    except ValueError:
+        pass
+# numbers that the model does not have, in every function that takes a prompt: nothing may be computed, not even a good request that comes first
+ways = {"serve": lambda p: serve(g, 1, (p, 4)), "serve, after a good request": lambda p: serve(g, 1, ([1, 2], 4), (p, 4)), "job": lambda p: g.job([p], 4)[0].tolist(),
+        "forward": lambda p: g.forward([0] * len(p), range(len(p)), p).tolist()}
+changed = ivg.Request("", [1, 2], 4)
+changed.tokens = np.array([-1])
+bad = [(w, f, p) for p in ([-1], [5, -1], [-1, 5], [5, -1, 7], [m.V], [5, -2], np.array([5, 2**32 - 1]), np.array([5, 2**32 + 5]), [5, 1.5], [True], [], [[5, 6]]) for w, f in ways.items()]
+for way, f, p in bad + [("a request changed after it was made", lambda p: ivg.serve(g, [changed], 1), None), ("forward, a row without a token", lambda p: g.forward([0, 0], [0, 1], p).tolist(), [5])]:
+    n = lib.ivg_launches(g.c)
+    try:
+        got = f(p)
+    except ValueError:
+        got = "refused"
+    if got != "refused" or lib.ivg_launches(g.c) != n:
+        wrong(way, p, got)
+
+# the engine itself, called directly. A row is (slot, position, token). The rows of lm get logits, None: all. 0 = accepted
+def call(g, rows, lm=None):
+    s, p, t = (np.array(x, np.int32) for x in zip(*rows))
+    q, n = None if lm is None else np.array(lm, np.int32), lib.ivg_launches(g.c)
+    r = lib.ivg_forward(g.c, len(rows), *map(ivg.ptr, (s, p, t)), -1 if q is None else len(q), ivg.ptr(q))
+    return r if (r == 0) == (lib.ivg_launches(g.c) > n) else f"{r}, and something was started"
+
+def token():
+    out = np.zeros(1, np.int32)
+    lib.ivg_tokens(g.c, 1, ivg.ptr(out))
+    return int(out[0])
+
+serve(g, 2, ([5, 8, 7], 4), ([3], 1))                                    # the last token of slot 1 is good for position 1, but not in a new request
+for rows, lm, want in (([(0, 0, -1)], None, -3), ([(1, 0, -1)], None, -3), ([(1, 0, 5), (1, 1, -1)], None, -3), ([(1, 0, 5), (1, 1, -1)], [1], -3),
+                       ([(1, 0, 5)], [], 0), ([(1, 1, -1)], None, -3),                                  # the prompt 5, -1 in two calls
+                       ([(0, 0, 5), (0, 1, 6)], None, 0), ([(0, 2, -1)], None, -3),                      # two greedy tokens, written in any order
+                       ([(0, 0, 5), (0, 1, 6)], [0], 0), ([(0, 1, -1)], None, -3), ([(0, 2, -1)], None, -3),      # the greedy token of an earlier row
+                       ([(0, 0, 5), (0, 1, 6)], [1], 0), ([(0, 1, -1)], None, -3), ([(0, 3, -1)], None, -3), ([(1, 2, -1)], None, -3),
+                       ([(0, 2, -1), (0, 3, -1)], None, -3), ([(0, 2, -1), (1, 0, -1)], None, -3), ([(0, 2, -2)], None, -2), ([(0, 2, m.V)], None, -2)):
+    got = call(g, rows, lm)
+    if got != want:
+        wrong("ivg_forward", rows, lm, got, "instead of", want)
+a, zero = right([5, 6], 5)[0], np.zeros(1, np.int32)                       # the refused calls have changed nothing: the request 5, 6 goes on
+got = [call(g, [(0, 2 + i, -1)]) or token() for i in range(3)] + g.forward([0], [5], zero, last=[0]).tolist()
+if got != a[1:] or zero[0]:
+    wrong("the request goes on with", got, "instead of", a[1:])
+X, out = np.zeros((1, m.d), np.int16), np.zeros(1, np.int32)
+if lib.ivg_test_gemm(g.c, 4, 0, 1, ivg.ptr(X), ivg.ptr(zero), 2, 0, None, ivg.ptr(out)) or call(g, [(0, 6, -1)]) != -3:
+    wrong("the token that a test of the kernels left behind was accepted")
+for lm in ([1], [-1]):
+    if call(g, [(0, 0, 5)], lm) != -2:
+        wrong("logits for a row that is not there:", lm)
+# what is no defect gives what it gave before: some of these prompts do not fit into one step, and the slots are used several times
+asked = [([m.V - 1], 6), (np.arange(20), 5), (np.arange(40) * 7, 3), ([3, 0], 9), ([9], 1)]
+for a, got in zip(asked, serve(engine(maxrows=16, maxlm=8), 2, *asked)):
+    if got != right(*a):
+        wrong("serve", a, got)
+two = [[1, 2, 3], [m.V - 1, 0, 7]]
+if list(zip(*(x if type(x) is list else x.tolist() for x in g.job(two, 5, roots=True)[:2]))) != [right(p, 5) for p in two]:
+    wrong("job", two)
+g = engine()
+if call(g, [(0, 0, -1)]) != -3:
+    wrong("a new engine has a last token")
+try:
+    wrong("forward took the last token of an unused slot", g.forward([0], [0], [0], last=[0]))
+except ValueError:
+    print("done")
+"""
+
+
+def test_no_prompt_gets_the_last_token_of_another_request(tiny_dir, tmp_path):
+    """To the GPU kernels the token number -1 means "the last greedy token of this slot"; the decode steps use it. `gpu/ivg.py` passed the numbers of a prompt on
+    unchecked. A request [-1] in a slot that had been used was therefore computed from the last token of the request before it, perhaps another client's, and so
+    was the second token of [5, -1]. This runs on the emulator (gpu/emu.h), built here as gpu/README.md says: no GPU is needed."""
+    cxx = shutil.which("g++")
+    if not cxx:
+        pytest.skip("no C++ compiler")
+    so = str(tmp_path / "libivg_emu.so")
+    subprocess.run([cxx, "-std=c++17", "-O2", "-march=native", "-fopenmp", "-fPIC", "-shared", "-DEMU", "-w", "-x", "c++", os.path.join(PROTOTYPE, "gpu", "ivg.cu"), "-o", so],
+                   check=True)
+    r = subprocess.run([sys.executable, "-c", LAST, PROTOTYPE, os.path.join(tiny_dir, "tiny.imodel"), so], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout == "done\n", (r.returncode, r.stdout[:3000], r.stderr[-300:])
