@@ -108,6 +108,31 @@ def tensor_places(hdr, size):
     return out
 
 
+def check_numbers(hdr):
+    """The numbers of a header that are not the size of a tensor. The engine takes them as they are. Most wrong ones would not stop it: it would compute something
+    else than the header describes. ValueError unless each lies between its two limits, which follow from the lines named here."""
+    c, b, w, layers = hdr["cfg"], hdr["bits"], hdr["bits"].get("w"), hdr.get("layers")
+    if not isinstance(w, dict) or not isinstance(layers, list) or len(layers) != c["L"] or not all(isinstance(x, dict) for x in layers):
+        raise ValueError("the header does not give the widths of the weights and the shifts of each layer")
+    bits = {"act": (1, 10),                              # commit.c:155 and 171 (cm_v2_leaves) pack values and output rows at 10 bits: a higher bit would be lost
+            "resid": (1, 22),                            # engine.c:423 (ivl_norm) multiplies a residual by a mantissa of up to 2^9, in 32 bits
+            "qk": (1, 12),                               # commit.c:155 (cm_v2_leaves) packs keys at 12 bits
+            "prob": (0, 14),                             # engine.c:483 (att_soft) keeps a probability, which can be 2^prob, in 16 bits
+            "exp_index": (1, 30),                        # engine.c:468 (att_soft) computes 1 << exp_index in 32 bits
+            "norm_trunc": (10, 10),                      # engine.c:416 (ivl_norm) does not ask the header: always 10
+            "rsqrt": (9, 9)}                             # engine.c:66 (ivl_rsqrt) neither: always a mantissa from 2^8 to 2^9
+    numbers = [(k, b.get(k), *v) for k, v in bits.items()]
+    numbers += [(f"w of {k}", w.get(k), 1, 10) for k in (*WK[:7], "lm")]         # engine.c:210 (ivl_alt_add) packs the weights at 10 bits for `accelerate`
+    for l, x in enumerate(layers):                       # engine.c:46 (rs64), in 64 bits: a 32-bit number has room to move left by 32, and 1 << (k - 1) up to k = 63
+        numbers += [(f"{k} of layer {l}", x.get(k), -32, 63) for k in ("sh_a1", "sh_a2", "sh_rq", "sh_rk", "sh_idx")]
+    numbers += [("had_block", c.get("had_block"), 1, 4096)]                      # engine.c:429 (fwht) adds up as many products of two 10-bit numbers, in 32 bits
+    for what, x, lo, hi in numbers:
+        if type(x) is not int or not lo <= x <= hi:
+            raise ValueError(f"{what}: the engine can work with {lo} to {hi}, the header says {x!r}")
+    if c["had_block"] & c["had_block"] - 1 or c["f"] % c["had_block"]:           # engine.c:427, 606, 746: blocks of a power of two, up to the end of a row
+        raise ValueError(f"had_block: the engine needs a power of two that divides a row of {c['f']} values, the header says {c['had_block']}")
+
+
 def alloc(nbytes):
     """Anonymous memory on transparent huge pages (fewer TLB misses on the 2.2 GB of weights)."""
     m = mmap.mmap(-1, max(nbytes, 1), flags=mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS)
@@ -136,6 +161,7 @@ class IntModel:
         self.hdr, base = read_header(path)
         size = os.path.getsize(path) - base if _share is None else _share.nbytes
         places = tensor_places(self.hdr, size)               # before anything else is read, and long before the engine gets a pointer
+        check_numbers(self.hdr)
         c = self.hdr["cfg"]
         self.L, self.d, self.f, self.H, self.KV, self.hd, self.V, self.N = (c[k] for k in ("L", "d", "f", "H", "KV", "hd", "V", "N"))
         if self.hd != 64 or self.H < 1 or self.KV < 1 or self.H % self.KV:

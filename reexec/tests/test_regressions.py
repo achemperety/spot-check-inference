@@ -715,3 +715,94 @@ def test_no_prompt_gets_the_last_token_of_another_request(tiny_dir, tmp_path):
                    check=True)
     r = subprocess.run([sys.executable, "-c", LAST, PROTOTYPE, os.path.join(tiny_dir, "tiny.imodel"), so], capture_output=True, text=True)
     assert r.returncode == 0 and r.stdout == "done\n", (r.returncode, r.stdout[:3000], r.stderr[-300:])
+
+
+# ---------------------------------------------------------------- defect 18: numbers in the header that the engine cannot work with
+def test_the_loader_takes_only_numbers_that_the_engine_can_work_with(tiny_dir, tmp_path, monkeypatch):
+    """Fix 14 compared the sizes in the header with the tensors. The other numbers went to the engine as they were: the block of the Hadamard transform, the widths of the
+    number formats, the static shifts. With a block of 128 the tiny model gave another answer at every run, one of 2^20 ended the process. `check_numbers` in
+    py/ivl/engine.py names the line of the engine behind each limit. Here every number is put on both of its limits, and one step outside of them."""
+    from ivl import engine
+    hdr, data = read_file(os.path.join(tiny_dir, "tiny.imodel"))
+    path, lib, alloc, read, wrong = str(tmp_path / "changed.imodel"), engine.load_lib(), engine.alloc, [], []
+    monkeypatch.setattr(engine, "alloc", lambda n: read.append(n) or alloc(n))
+
+    def expect(good, what, h):
+        read.clear()
+        try:
+            engine.IntModel(path, lib)
+            got = "taken"
+        except ValueError:
+            got = "refused after more than the header was read" if read else "refused"
+        except (TypeError, KeyError, IndexError, AttributeError) as e:
+            got = repr(e)
+        if got != ("taken" if good else "refused"):
+            wrong.append((what, got))
+
+    def file(good, what, h):
+        write_file(path, h, data)
+        expect(good, what, h)
+    bits, cfg = (lambda k: lambda v: dict(hdr, bits=dict(hdr["bits"], **{k: v}))), lambda v: dict(hdr, cfg=dict(hdr["cfg"], had_block=v))
+    weight = lambda k: lambda v: dict(hdr, bits=dict(hdr["bits"], w=dict(hdr["bits"]["w"], **{k: v})))
+    shift = lambda l, k: lambda v: dict(hdr, layers=[dict(x, **{k: v}) if i == l else x for i, x in enumerate(hdr["layers"])])
+    numbers = [(k, bits(k), hdr["bits"][k], *r) for k, r in dict(resid=(1, 22), qk=(1, 12), prob=(0, 14), norm_trunc=(10, 10), rsqrt=(9, 9)).items()]
+    numbers += [(f"w of {k}", weight(k), v, 1, 10) for k, v in hdr["bits"]["w"].items()]
+    numbers += [((l, k), shift(l, k), x[k], -32, 63) for l, x in enumerate(hdr["layers"]) for k in ("sh_a1", "sh_a2", "sh_rq", "sh_rk", "sh_idx")]
+    for what, change, now, lo, hi in numbers + [("had_block", cfg, 64, 1, 64)]:
+        for v in (lo, hi):
+            file(True, (what, v), change(v))
+        for v in (lo - 1, hi + 1, 2**32 + now, float(now), str(now), None, True, [now]):      # ctypes would cut the third one to a number that fits
+            file(False, (what, v), change(v))
+    for v in (2, 4, 8, 16, 32):
+        file(True, ("had_block", v), cfg(v))
+    for v in (-64, 3, 44, 128, 704, 1 << 20):                              # a row of 704 values has 11 blocks of 64
+        file(False, ("had_block", v), cfg(v))
+    for v, good in ((4096, True), (8192, False)):
+        write_model(path, cfg(v), f=8192)
+        expect(good, ("had_block", v), None)
+    for v, good in ((1, True), (10, True), (11, False), (12, False)):      # the tables of the activation have 2^act entries
+        write_model(path, bits("act")(v))
+        expect(good, ("act", v), None)
+    one = hdr["layers"][0]
+    for what, h in {"a layer too few": dict(hdr, layers=[one]), "a layer too many": dict(hdr, layers=[one] * 3), "no layers": dict(hdr, layers=None), "layers without a shift": dict(hdr, layers=[one, {}]),
+                    "a layer that is none": dict(hdr, layers=[one, 7]), "no widths of the weights": dict(hdr, bits=dict(hdr["bits"], w=None)),
+                    "no width of one matrix": dict(hdr, bits=dict(hdr["bits"], w={k: 10 for k in list(hdr["bits"]["w"])[1:]}))}.items():
+        file(False, what, h)
+    assert not wrong, f"{len(wrong)} files: {wrong[:8]}"
+
+
+WIDTHS = """
+import os, sys
+import numpy as np
+root, path = sys.argv[1:3]
+sys.path[:0] = [os.path.join(root, d) for d in ("py", "tools")]
+import export_model as X
+from ivl.engine import F_LM_ALL, IntModel, Trace
+X.log, rng = lambda *a: None, np.random.default_rng(3)
+good = [{}, dict(act_bits=3), dict(resid_bits=22), dict(resid_bits=12), dict(qk_bits=8), dict(prob_bits=14), dict(prob_bits=5), dict(exp_index_bits=9), dict(had_block=2)]
+for kw in good + [dict(norm_trunc_bits=12), dict(rsqrt_bits=11), dict(resid_bits=24), dict(act_bits=11), dict(qk_bits=13)]:
+    w = X.RotatedWeights(X.TinyWeights(V=60, D=128, I=192, NH=2, KV=1), had_block=kw.get("had_block", 512), seed=0, fold=True, res_rot=True, block_had=True)
+    tok = rng.integers(3, 60, (5, 24))
+    sim = X.StaticIntModel(w, X.StaticRecipe("other widths", rotate=True, act_scale="per_token", rms_shift="per_token", **kw), X.calibrate(w, tok[1:]), 64)
+    X.export(sim, path, {})
+    try:
+        m = IntModel(path)
+    except ValueError as e:
+        if kw in good:
+            print(kw, e)
+        continue
+    want, tr = X.sim_trace(sim, tok[:1]), Trace(m, 24)
+    tr.forward(tok[0], F_LM_ALL)
+    same = all(np.array_equal(getattr(tr, k), want[k][0]) for k in ("K", "V", "O", "SO", "EXT", "X")) and np.array_equal(tr.ARG, want["logits"][0].argmax(-1))
+    if kw not in good or not same:
+        print(kw, "was taken" + ("" if same else ", and the engine computes something else than the simulator"))
+print("done")
+"""
+
+
+def test_the_engine_computes_what_the_header_says(tmp_path):
+    """The recipes of the harness (third_party/integer-llm-fidelity) can have other widths, and tools/export_model.py writes them into the header. Models whose widths the
+    loader takes must come out as in the harness's own simulator. Before the fix it also took a truncation to 12 bits and a mantissa of 11, for which the engine
+    always uses 10 and 9: it computed another model than the exported one."""
+    r = subprocess.run([sys.executable, "-c", WIDTHS, PROTOTYPE, str(tmp_path / "other.imodel")], capture_output=True, text=True)
+    assert r.stdout == "done\n", (r.returncode, r.stdout[:3000], r.stderr[-600:])

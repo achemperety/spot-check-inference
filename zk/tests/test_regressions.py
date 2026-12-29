@@ -904,3 +904,18 @@ def test_a_challenge_asks_only_for_positions_that_exist():
     except subprocess.TimeoutExpired as e:
         pytest.fail(f"challenge did not come back; before that: {e.stdout}")
     assert r.stdout == "795698eca3a8ab951554cbe6bb2b2018d4b1559d960098c6305e74af96d0c461\ndone\n", (r.stdout[-1500:], r.stderr[-600:])
+
+
+# ---------------------------------------------------------------- defect 18: numbers in the header that the engine cannot work with
+def test_the_prover_takes_only_numbers_that_the_engine_can_work_with(tiny_path, tmp_path):
+    """The loader is the one of reexec/, whose test goes through every number (reexec/tests/test_regressions.py). Here the prover gets some of these files: a block of the
+    Hadamard transform that does not divide a row, other widths of the number formats, a shift by more than 63."""
+    hdr, data = read_file(tiny_path)
+    path, one = str(tmp_path / "changed.imodel"), hdr["layers"][0]
+    for h in (dict(hdr, cfg=dict(hdr["cfg"], had_block=128)), dict(hdr, bits=dict(hdr["bits"], qk=13)), dict(hdr, bits=dict(hdr["bits"], norm_trunc=12)), dict(hdr, layers=[one, dict(one, sh_a2=64)])):
+        write_file(path, h, data)
+        for load in (sz.load_model, lambda p: sz.Prover(p, "tiny", T=128)):
+            with pytest.raises(ValueError, match="the engine"):
+                load(path)
+    write_file(path, hdr, data)
+    assert sz.load_model(path).V == 1000
