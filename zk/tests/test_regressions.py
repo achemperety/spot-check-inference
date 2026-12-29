@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import types
 
 import numpy as np
 import pytest
@@ -598,3 +599,139 @@ def test_the_copy_of_scheme_v1_takes_only_rows_that_have_slots_of_their_own(tmp_
     subprocess.run([cc, "-O2", "-march=native", "-fopenmp", "-fPIC", "-shared", "-w", "-o", lib, *(os.path.join(engine, f) for f in ("engine.c", "keccak.c", "commit.c"))], check=True)
     r = python(SCHEME_V1, lib, os.path.join(ZK, "data", "tiny", "tiny.imodel"))
     assert r.stdout.splitlines() == ["4096 taken", "4160 refused", "8192 refused", "93d754761a23ede94b2feeac16a50e83c14c282445b66086ae0d2301f769ccfa"], (r.stdout, r.stderr[-300:])
+
+
+# ---------------------------------------------------------------- defect 12: token numbers that the model does not have
+WRONG = (1000, -1, 2**31 - 1, -2**31, 2**32 + 5, 1.5)                # the tiny model knows tokens 0 .. 999
+TOKENS = """
+import ctypes as C, mmap, sys
+sys.path.insert(0, "py")
+import numpy as np
+import spotzk as sz
+from spotzk import protocol as pt
+from ivl.engine import WK, Trace, greedy, ptr
+m = sz.load_model(sys.argv[1])
+pr = sz.Prover(m, "tiny", T=128, weights=sys.argv[2])
+s, ver = pt.serve(m, [1, 5, 9], 100, 128), sz.Verifier(pr.public())
+libc = C.CDLL(None)
+libc.mmap.restype, libc.mmap.argtypes = C.c_void_p, [C.c_void_p, C.c_size_t, C.c_int, C.c_int, C.c_int, C.c_long]
+wall = libc.mmap(None, 1 << 24, 0, mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS, -1, 0)      # from here on nobody may read the model
+for k in ("E", "lm", "c_lm", "cos_", "sin_", "exp_tab"):
+    setattr(m.c, k, wall + (1 << 23))
+for lay in m.lay:
+    for k in WK:
+        setattr(lay, k, wall + (1 << 23))
+
+def refused(f, *a):
+    try:
+        f(*a)
+    except ValueError:
+        return
+    print("not refused:", f.__qualname__, str(a[-2:])[:60])
+
+for prompt, new, room in [*(([1, x, 7], 4, None) for x in eval(sys.argv[3])), ([], 4, None), ([[1, 5]], 4, None), ([1, 5, 7], 0, None), ([1, 5, 7], -1, None), ([1] * 513, 1, None), ([1] * 512, 2, None), ([1] * 100, 30, 128)]:
+    refused(pt.serve, m, prompt, new, room)
+    if new > 0:
+        refused(lambda p, n: greedy(m, p, n, Trace(m, room or len(p) + n)), prompt, new)
+    if new == 4:
+        refused(Trace(m, 9).forward, prompt)
+        refused(m.embed, prompt)
+refused(Trace(m, 9).forward, [1] * 10)
+refused(Trace(m, 600).forward, [1] * 513)
+
+# the native functions, called directly
+i32 = lambda *v: ptr(np.array(v, np.int32))
+x, tr = np.zeros((600, m.d), np.int32), Trace(m, 600)
+got = {}
+for t in (1000, -1, 2**31 - 1, -2**31):
+    got["ivl_embed", t] = m.lib.ivl_embed(m.ref, 3, i32(1, t, 7), ptr(x)), int(x.any())
+    got["ivl_forward", t] = m.lib.ivl_forward(m.ref, C.byref(tr.c), i32(1, t, 7), 3, 0, None, None), tr.pos
+    for at in (50, 51):                                               # as the token of position 50, and as the one that follows
+        tok = s.tokens.copy()
+        tok[at] = t
+        got["sz_check", t, at] = sz.lib().sz_check(sz.vp(pr.h), ptr(tok), ptr(s.rq.K), ptr(s.rq.V), s.n, 128, i32(50), i32(1), 1), pr.msg()
+        got["sz_coverage", t, at] = sz.lib().sz_coverage(sz.vp(pr.h), ptr(tok if at == 50 else s.tokens), ptr(tok[1:].copy() if at == 51 else s.tokens[1:].copy()), ptr(s.rq.K), ptr(s.rq.V), s.n, 128, 50, 51, i32(*[0] * 128)), pr.msg()
+        c, root = (sz.core.CCol * 1)(sz.core.CCol(0, 50, int(tok[50]), int(tok[51]), 1)), np.zeros(32, np.uint8)
+        got["sz_prove", t, at] = sz.lib().sz_prove(sz.vp(pr.h), C.byref(s.rq.c()), 1, c, 1, ptr(root)), pr.msg()
+        got["sz_verify", t, at] = sz.lib().sz_verify(sz.vp(ver.h), ptr(ver.wroot), ptr(root), i32(s.n), i32(0), 1, c, 1, ptr(root), C.c_size_t(32)), sz.lib().sz_msg(sz.vp(ver.h)).decode()
+want = {"ivl_embed": (-1, 0), "ivl_forward": (-2, 0), "sz_check": (3, "bad column"), "sz_coverage": (-1, "bad request"), "sz_prove": (-2, "bad statement"), "sz_verify": (0, "bad statement")}
+for n, r, tr in ((0, -2, tr), (-1, -2, tr), (513, -1, tr), (10, -1, Trace(m, 9))):     # no token, more than the model has positions, more than the trace has rows
+    got["ivl_forward", n], want["ivl_forward", n] = (m.lib.ivl_forward(m.ref, C.byref(tr.c), i32(*[1] * 601), n, 0, None, None), tr.pos), (r, 0)
+for n in (0, 129, 200):                                               # a request of no position, or of more than the key or the trace has
+    q = sz.core.CReq(ptr(s.rq.K).value, ptr(s.rq.V).value, ptr(s.rq.seed).value, n, 128, 0)
+    got["sz_commit", n] = sz.lib().sz_commit(sz.vp(pr.h), C.byref(q), ptr(np.zeros(32, np.uint8)), ptr(np.zeros(3))), pr.msg()
+    got["sz_prove", n] = sz.lib().sz_prove(sz.vp(pr.h), C.byref(q), 1, (sz.core.CCol * 1)(sz.core.CCol(0, 1, 1, 1, 1)), 1, ptr(root)), pr.msg()
+    want["sz_commit", n], want["sz_prove", n] = (-1, "bad request"), (-2, "bad request")
+for k, v in got.items():
+    if v != want.get(k, want.get(k[0])):
+        print("native", *k, "->", v)
+print("done")
+"""
+
+
+def test_a_prompt_that_the_model_cannot_read_is_refused_before_it_is_read(tiny, tiny_path):
+    """`serve` gave the prompt of a client to the engine as it was, and the engine used each number as a row of the embedding. A number outside 0 .. V - 1 made
+    it read outside that table; an empty prompt made it read in front of a buffer. Here the model lies in memory that nobody may read: every function that
+    takes tokens, in Python and in the library, must refuse such numbers and lengths before it looks at the model."""
+    r = python(TOKENS, tiny_path, tiny.wd, repr(WRONG))
+    assert r.returncode == 0 and r.stdout == "done\n", (r.returncode, r.stdout[-1500:], r.stderr[-300:])
+    m = tiny.m
+    assert (m.V, m.N) == (1000, 512)
+    for prompt, new, room in (([0, 999, 7], 4, None), (np.array([1, 5], np.uint8), 1, None), ([1] * 512, 1, None), ([1] * 100, 29, 128)):      # the largest that fit
+        assert len(pt.serve(m, prompt, new, room).tokens) == len(prompt) + new
+
+
+def test_an_answer_does_not_depend_on_what_lies_behind_the_embedding(tiny_path):
+    """The same defect, seen from the client: he sent token V and got an answer that depended on other memory of the provider. In the model file the output
+    matrix, a part of the hidden weights, follows the embedding."""
+    def answer(behind):
+        m = sz.load_model(tiny_path)
+        e = np.concatenate([m.t["E"].ravel(), behind])                       # the table, and right behind it something else
+        m.c.E = e.ctypes.data
+        try:
+            return pt.serve(m, [1, 5, 9, m.V, 7, 8], 8).tokens[6:].tolist()
+        except ValueError:
+            return "refused"
+    a, b = (np.random.default_rng(k).integers(-1 << 20, 1 << 20, 256).astype(np.int32) for k in (0, 1))
+    assert answer(a) == answer(b)
+
+
+def test_statements_about_tokens_that_do_not_exist_are_refused(tiny, served, monkeypatch):
+    """Client and provider hash tokens and put them into statements. ctypes and numpy cut a number that does not fit: 2^32 + 5 became 5, and 1.5 became 1. The library
+    refuses such statements too, see above; here it is not even called."""
+    q, t = served.rq, 101
+    col, h = served.column(t), bytes(32)
+    q.used = 0
+    proof, roots = tiny.pr.prove([q], [col])
+    q.used = 0
+    assert tiny.ver.verify(roots, [served.n], [col], proof, [0])
+    monkeypatch.setattr(sz.core, "lib", lambda: pytest.fail("the library was called"))
+    for x in WRONG:
+        for c in ((*col[:2], x, *col[3:]), (*col[:3], x, col[4])):
+            with pytest.raises(ValueError):
+                tiny.pr.prove([q], [c])
+            assert tiny.ver.verify(roots, [served.n], [c], proof, [0]) is False and tiny.ver.why == "bad statement"
+        other = types.SimpleNamespace(tokens=[*served.tokens[:t].tolist(), x, *served.tokens[t + 1:].tolist()], plen=served.plen, n=served.n, rq=q)
+        with pytest.raises(ValueError):
+            sz.check_column(tiny.pr, other, t)
+    monkeypatch.undo()
+    for tokens in ([1, x, 7] for x in (-1, -2**31, 2**31, 2**32 + 5, 1.5)):       # these functions do not know the model: any number that a model could have
+        for f in (lambda: pt.request_hash(tokens, h, 4), lambda: pt.challenge(h, h, h, tokens, 100, 2), lambda: pt.Served(tokens, 2, q.K, q.V), lambda: sz.Request(tokens, q.K, q.V, 2)):
+            with pytest.raises(ValueError):
+                f()
+    for f in (lambda: pt.request_hash([], h, 4), lambda: pt.challenge(h, h, h, [], 100, 2), lambda: pt.Served([], 0, q.K, q.V), lambda: pt.Served([1], 1, q.K, q.V),
+              lambda: sz.Request(served.tokens, q.K, q.V, 0), lambda: sz.Request(served.tokens, q.K, q.V, q.Tmax + 1)):
+        with pytest.raises(ValueError):
+            f()
+    assert pt.request_hash([1, 5, 7], h, 4) == pt.request_hash(np.array([1, 5, 7], np.int64), h, 4) == pt.keccak(b"spot request" + pt.u32(3, 4, 1, 5, 7) + h)
+
+
+def test_a_statement_for_the_contract_holds_whole_token_numbers():
+    """The contract says no to a number that the model does not have (tests/test_chain.py). What it cannot see is a number that was cut on the way to it."""
+    chain = pytest.importorskip("spotzk.chain", reason="web3 is not installed")
+    h = bytes(32)
+    assert chain.statement(h, 100, 0, (0, 5, 1000, 7, 1)) == h + pt.u32(100, 0, 5, 1000, 1)
+    for x in (-1, -2**31, 2**31, 2**32 + 5, 1.5):
+        for col in ((0, 5, x, 7, 1), (0, 5, 7, x, 1)):
+            with pytest.raises(ValueError):
+                chain.statement(h, 100, 0, col)

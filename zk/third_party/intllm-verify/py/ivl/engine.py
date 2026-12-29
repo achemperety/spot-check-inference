@@ -36,6 +36,15 @@ def ptr(a):
     return a.ctypes.data_as(P) if a is not None else None
 
 
+def token_numbers(x, V=1 << 31):
+    """x as the int32 array that the engine reads. Token numbers come from outside, and the engine uses them as rows of the embedding: ValueError unless
+    x is a list of whole numbers in 0 .. V - 1, at least one. The conversion alone would turn 2^32 + 5 into 5 and 1.5 into 1."""
+    a = np.asarray(x)
+    if a.ndim != 1 or not a.size or a.dtype.kind not in "iu" or int(a.min()) < 0 or int(a.max()) >= V:
+        raise ValueError(f"tokens must be whole numbers from 0 to {V - 1}, at least one")
+    return np.ascontiguousarray(a, np.int32)
+
+
 def load_lib(build="libivl.so"):
     lib = C.CDLL(os.path.join(ROOT, "engine", build))
     lib.ivl_build.restype = C.c_char_p
@@ -169,9 +178,9 @@ class IntModel:
 
     # ---- single-unit helpers used by the verifier (n rows at a time)
     def embed(self, tok):
-        tok = np.ascontiguousarray(tok, np.int32)
+        tok = token_numbers(tok, self.V)
         x = np.empty((len(tok), self.d), np.int32)
-        self.lib.ivl_embed(self.ref, len(tok), ptr(tok), ptr(x))
+        self.lib.ivl_embed(self.ref, len(tok), ptr(tok), ptr(x))     # checks them again; a library built from an older engine returns nothing
         return x
 
     def norm(self, x):
@@ -252,16 +261,23 @@ class Trace:
         return self.c.pos
 
     def forward(self, tokens, flags=0, hook=None, ctx=None, model=None):
-        tok = np.ascontiguousarray(tokens, np.int32)
         m = model or self.m
-        r = m.lib.ivl_forward(m.ref, C.byref(self.c), ptr(tok), len(tok), flags, hook, ctx)
-        if r < 0:
+        tok = token_numbers(tokens, m.V)
+        if self.pos + len(tok) > min(self.Tmax, m.N):
             raise ValueError("sequence too long")
+        r = m.lib.ivl_forward(m.ref, C.byref(self.c), ptr(tok), len(tok), flags, hook, ctx)
+        if r < 0:                                            # its own check of the same
+            raise ValueError("the engine refuses these tokens")
         return r
 
 
 def greedy(m, prompt, n_new, tr=None, **kw):
-    """Prefill, then one-token decode steps. Returns (generated tokens, trace)."""
+    """Prefill, then one-token decode steps. Returns (generated tokens, trace). ValueError, before anything is computed, if the prompt holds a token that the
+    model does not have, or is empty, or does not fit together with the answer (whose last token is not read again)."""
+    prompt = token_numbers(prompt, m.V)
+    rows = len(prompt) + max(n_new, 1) - 1
+    if rows > m.N or tr and tr.pos + rows > min(tr.Tmax, m.N):
+        raise ValueError("sequence too long")
     tr = tr or Trace(m, len(prompt) + n_new, **kw)
     tr.forward(prompt)
     out = [int(tr.ARG[tr.pos - 1])]

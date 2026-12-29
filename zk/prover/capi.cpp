@@ -18,6 +18,10 @@ struct Ctx : Public { const Model *m; ModelVec mv; std::unique_ptr<TabCache> tf;
     void pass(const E4 *e, EA &o) const { if (fp) fp->run(e, o); else wv->pass_plain(e, o); } };
 struct ReqIn { const int16_t *K, *V; const u8 *seed; int32_t n, Tmax, use; };        // use: which of the random rows of this commitment the proof consumes
 struct ColIn { int32_t rq, t, tok, next, out; };
+// a token number comes from outside, and the witness uses it as a row of the embedding or of the output matrix
+static bool tokens_ok(const Pub &p, const int32_t *tok, int n) { for (int i = 0; i < n; i++) if (tok[i] < 0 || tok[i] >= p.V) return false; return true; }
+// the commitment reads keys and values of n positions, of which there are Tmax; a proof can be about T of them at most
+static void request_ok(const Pub &p, const ReqIn &r) { if (r.n < 1 || r.n > p.T || r.n > r.Tmax) throw std::runtime_error("bad request"); }
 static bool statement_ok(const Pub &p, const Stmt &st) {                  // plain checks the script relies on
     if (st.r.empty() || st.c.empty() || st.r.size() > 64 || st.c.size() > 64) return false; for (auto &r : st.r) if (r.n < 1 || r.n > p.T || r.use < 0 || r.use >= p.mD) return false; for (auto &k : st.c) if (k.t > 508) return false;   // softmax sums are unique only for at most 509 attended positions (PROTOCOL.md 7.3)
     for (auto &c : st.c) if (c.rq < 0 || c.rq >= (int)st.r.size() || c.t < 1 || c.t >= st.r[(size_t)c.rq].n || c.tok < 0 || c.tok >= p.V || c.next < 0 || c.next >= p.V || (c.out != 0 && c.out != 1)) return false;
@@ -58,10 +62,10 @@ int sz_pass_test(Ctx *c, double *t) {
     size_t bad = 0; std::vector<size_t> k(4, 0); const Tiles &tl = c->wv->tl; for (size_t i = 0; i < a.n; i++) if (a.at(i) != b.at(i)) { bad++; const int q = (int)(i / u); k[q < tl.L * tl.per ? 0 : q < tl.L * tl.per + tl.nlm ? 1 : q < tl.NI ? 2 : 3]++; } if (bad) fprintf(stderr, "layers %zu head %zu embedding %zu vectors %zu\n", k[0], k[1], k[2], k[3]); return (int)bad;
 }
 // commitment to a request, as made while serving; info: rows, log2 length, seconds for encoding and hashing
-int sz_commit(Ctx *c, const ReqIn *r, u8 *root, double *info) { try { double a = now(); ReqCom q; q.make(c->p, r->K, r->V, r->n, r->Tmax, r->seed); memcpy(root, q.o.root(), 32); info[0] = q.R; info[1] = q.lc; info[2] = now() - a; return 0; } catch (const std::exception &e) { c->msg = e.what(); return -1; } }
+int sz_commit(Ctx *c, const ReqIn *r, u8 *root, double *info) { try { double a = now(); request_ok(c->p, *r); ReqCom q; q.make(c->p, r->K, r->V, r->n, r->Tmax, r->seed); memcpy(root, q.o.root(), 32); info[0] = q.R; info[1] = q.lc; info[2] = now() - a; return 0; } catch (const std::exception &e) { c->msg = e.what(); return -1; } }
 // direct check of one column: every lookup tuple must be the table entry the witness names. 0 ok, 1 unprovable, 2 wrong
 int sz_check(Ctx *c, const int32_t *tok, const int16_t *K, const int16_t *V, int n, int Tmax, const int32_t *ts, const int32_t *outs, int B) {
-    const Pub &p = c->p; if (n < 1 || n > p.T || n > Tmax || B < 1 || B > 64) { c->msg = "bad request"; return 3; } for (int b = 0; b < B; b++) if (ts[b] < 1 || ts[b] >= n) { c->msg = "bad column"; return 3; } Layout y(p, B, 4); WitGen w(*c->m, p, y); std::vector<Col> C((size_t)B); for (int b = 0; b < B; b++) { C[(size_t)b].t = ts[b]; C[(size_t)b].rq = 0; C[(size_t)b].tok = tok[ts[b]]; C[(size_t)b].next = tok[ts[b] + 1]; C[(size_t)b].out = outs[b]; }
+    const Pub &p = c->p; if (n < 1 || n > p.T || n > Tmax || B < 1 || B > 64) { c->msg = "bad request"; return 3; } for (int b = 0; b < B; b++) if (ts[b] < 1 || ts[b] >= n || !tokens_ok(p, tok + ts[b], 2)) { c->msg = "bad column"; return 3; } Layout y(p, B, 4); WitGen w(*c->m, p, y); std::vector<Col> C((size_t)B); for (int b = 0; b < B; b++) { C[(size_t)b].t = ts[b]; C[(size_t)b].rq = 0; C[(size_t)b].tok = tok[ts[b]]; C[(size_t)b].next = tok[ts[b] + 1]; C[(size_t)b].out = outs[b]; }
     double a = now(); try { w.run(C, {{K, V, n, Tmax}}); } catch (const Unprovable &e) { c->msg = e.what(); return 1; } c->sec = now() - a;
     std::vector<Tup> tb((size_t)y.UT * (size_t)p.u); for (int f = 0; f < NTF; f++) for (u32 i = 0; i < (y.t[f + 1] - y.t[f]) * (u32)p.u; i++) tb[(size_t)y.t[f] * (size_t)p.u + i] = table_entry(p, y, c->mv, f, i);
     size_t cnt = 0;
@@ -78,7 +82,7 @@ i64 sz_register(Ctx *c, int use) { try { if (!c->have || use < 0 || use > 3) thr
 int sz_check_register(Public *c, const u8 *root, int use, const u8 *proof, size_t len) { try { CHECK(use >= 0 && use < 4, "bad statement"); Layout y(c->p, 1, 4); Tiles tl(c->p, y); Sess S(false); S.rd = Rd{proof, proof + len}; registration(c->p, *c->tw, tl, S, nullptr, nullptr, root, use); c->msg = "accepted"; return 1; } catch (const std::exception &e) { c->msg = e.what(); return 0; } }
 // can the circuit express these columns? Witness only, in batches; code 0 yes, 1 no (reasons are appended to the message)
 int sz_coverage(Ctx *c, const int32_t *tok, const int32_t *next, const int16_t *K, const int16_t *V, int n, int Tmax, int t0, int t1, int32_t *code) {
-    const Pub &p = c->p; if (n < 1 || n > p.T || n > Tmax || t0 < 1 || t1 > n) { c->msg = "bad request"; return -1; } int bad = 0; c->msg.clear(); const int B = 8; Layout yb(p, B, 4), y1(p, 1, 4); WitGen wb(*c->m, p, yb), w1(*c->m, p, y1);
+    const Pub &p = c->p; if (n < 1 || n > p.T || n > Tmax || t0 < 1 || t1 > n || !tokens_ok(p, tok + t0, t1 - t0) || !tokens_ok(p, next + t0, t1 - t0)) { c->msg = "bad request"; return -1; } int bad = 0; c->msg.clear(); const int B = 8; Layout yb(p, B, 4), y1(p, 1, 4); WitGen wb(*c->m, p, yb), w1(*c->m, p, y1);
     for (int a = t0; a < t1; a += B) {
         const int k = std::min(B, t1 - a); auto fill = [&](Col &q, int t) { q.t = t; q.rq = 0; q.tok = tok[t]; q.next = next[t]; q.out = true; }; bool ok = k == B;
         if (ok) { std::vector<Col> C((size_t)B); for (int b = 0; b < B; b++) fill(C[(size_t)b], a + b); try { wb.run(C, {{K, V, n, Tmax}}); } catch (const Unprovable &) { ok = false; } }
@@ -91,7 +95,7 @@ i64 sz_prove(Ctx *c, const ReqIn *rq, int nr, const ColIn *co, int B, u8 *roots)
     try {
         const double t0 = now(); const Pub &p = c->p; if (!c->have) throw std::runtime_error("no weight commitment loaded"); const Plan pl = c->get(B); Layout y(p, B, pl.npad); const size_t u = (size_t)p.u; Sess S(true); Rng rng; double ta = now(); auto lap = [&](const char *n) { const double t = now(); S.tm[n] += t - ta; ta = t; };
         Stmt st; memcpy(st.wroot, c->wc.root, 32); std::vector<std::unique_ptr<ReqCom>> rc; std::vector<Req> R;
-        for (int r = 0; r < nr; r++) { rc.push_back(std::make_unique<ReqCom>()); rc.back()->make(p, rq[r].K, rq[r].V, rq[r].n, rq[r].Tmax, rq[r].seed); StReq s; memcpy(s.root, rc.back()->o.root(), 32); memcpy(roots + 32 * r, s.root, 32); s.n = rq[r].n; s.use = rq[r].use; st.r.push_back(s); R.push_back({rq[r].K, rq[r].V, rq[r].n, rq[r].Tmax}); }
+        for (int r = 0; r < nr; r++) { request_ok(p, rq[r]); rc.push_back(std::make_unique<ReqCom>()); rc.back()->make(p, rq[r].K, rq[r].V, rq[r].n, rq[r].Tmax, rq[r].seed); StReq s; memcpy(s.root, rc.back()->o.root(), 32); memcpy(roots + 32 * r, s.root, 32); s.n = rq[r].n; s.use = rq[r].use; st.r.push_back(s); R.push_back({rq[r].K, rq[r].V, rq[r].n, rq[r].Tmax}); }
         for (int b = 0; b < B; b++) st.c.push_back({co[b].rq, co[b].t, co[b].tok, co[b].next, co[b].out}); if (!statement_ok(p, st)) throw std::runtime_error("bad statement"); lap("requests");
         WitGen w(*c->m, p, y); std::vector<Col> C((size_t)B); for (int b = 0; b < B; b++) { Col &k = C[(size_t)b]; k.t = co[b].t; k.rq = co[b].rq; k.tok = co[b].tok; k.next = co[b].next; k.out = co[b].out; } if (CH.at(CH_NEXT)) st.c[0].next = (st.c[0].next + (int)CH.a) % p.V; if (CH.at(CH_TOKEN)) st.c[0].tok = (st.c[0].tok + (int)CH.a) % p.V; if (CH.at(CH_POSITION)) st.c[0].t += (int)CH.a;      // the statement moves, the witness does not
         w.run(C, R); lap("witness");

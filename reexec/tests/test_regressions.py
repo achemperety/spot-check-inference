@@ -308,3 +308,63 @@ def test_scheme_v1_takes_only_rows_that_have_slots_of_their_own():
     tr = Trace(m, 96)
     tr.forward((np.arange(96) * 37 + 1) % 1000)
     assert V1(m).commit(tr, 96).root.hex() == "93d754761a23ede94b2feeac16a50e83c14c282445b66086ae0d2301f769ccfa"
+
+
+# ---------------------------------------------------------------- defect 12: token numbers that the model does not have
+TOKENS = """
+import ctypes as C, mmap, sys
+import numpy as np
+from ivl.engine import WK, IntModel, Trace, greedy, load_lib, ptr
+libc = C.CDLL(None)
+libc.mmap.restype, libc.mmap.argtypes = C.c_void_p, [C.c_void_p, C.c_size_t, C.c_int, C.c_int, C.c_int, C.c_long]
+wall = libc.mmap(None, 1 << 24, 0, mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS, -1, 0)      # nobody may read here
+
+def refused(f, *a):
+    try:
+        f(*a)
+    except ValueError:
+        return
+    print("not refused:", f.__qualname__, str(a)[-60:])
+
+for build in ("libivl.so", "libivl_sse2.so", "libivl_clang.so"):
+    m = IntModel(sys.argv[1], load_lib(build))
+    for k in ("E", "lm", "c_lm", "cos_", "sin_", "exp_tab"):
+        setattr(m.c, k, wall + (1 << 23))
+    for lay in m.lay:
+        for k in WK:
+            setattr(lay, k, wall + (1 << 23))
+    for prompt in (*([1, x, 7] for x in (m.V, -1, 2**31 - 1, -2**31, 2**32 + 5, 1.5)), [], [[1, 5]]):
+        refused(Trace(m, 9).forward, prompt)
+        refused(m.embed, prompt)
+        refused(greedy, m, prompt, 4)
+    refused(Trace(m, 9).forward, [1] * 10)
+    refused(Trace(m, m.N + 9).forward, [1] * (m.N + 1))
+    refused(greedy, m, [1] * m.N, 2)                                 # the second new token would need a position of its own
+    refused(lambda: greedy(m, [1] * 8, 3, Trace(m, 9)))
+    i32 = lambda *v: ptr(np.array(v, np.int32))                      # the native functions, called directly
+    x, tr = np.zeros((3, m.d), np.int32), Trace(m, m.N + 9)
+    for t in (m.V, -1, 2**31 - 1, -2**31):
+        got = m.lib.ivl_embed(m.ref, 3, i32(1, t, 7), ptr(x)), int(x.any()), m.lib.ivl_forward(m.ref, C.byref(tr.c), i32(1, t, 7), 3, 0, None, None), tr.pos
+        if got != (-1, 0, -2, 0):
+            print("native", build, t, got)
+    for n, r in ((0, -2), (-1, -2), (m.N + 1, -1), (m.N + 10, -1)):
+        got = m.lib.ivl_forward(m.ref, C.byref(tr.c), i32(*[1] * (m.N + 10)), n, 0, None, None), tr.pos
+        if got != (r, 0):
+            print("native", build, n, got)
+    tr = Trace(m, 9)                                                 # the trace may be shorter than the context
+    got = m.lib.ivl_forward(m.ref, C.byref(tr.c), i32(*[1] * 10), 10, 0, None, None), tr.pos
+    if got != (-1, 0):
+        print("native", build, "10 tokens for 9 rows", got)
+print("done")
+"""
+
+
+def test_the_engine_refuses_tokens_that_the_model_does_not_have(tiny_dir, m):
+    """The engine uses a token number as a row of the embedding, and it did not check it: outside 0 .. V - 1 it read outside that table, and with no token at all
+    it read in front of a buffer. The provider here (`Server.handle` in parties.py) refuses such a prompt himself; zk/ did not, and uses the same engine. In this
+    test the model lies in memory that nobody may read: the refusal must come first."""
+    from ivl.engine import greedy
+    r = subprocess.run([sys.executable, "-c", TOKENS, os.path.join(tiny_dir, "tiny.imodel")], capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=os.path.join(PROTOTYPE, "py")))
+    assert r.returncode == 0 and r.stdout == "done\n", (r.returncode, r.stdout[-1500:], r.stderr[-300:])
+    for prompt, new in (([0, m.V - 1, 7], 4), ([1] * m.N, 1), ([1, 2], m.N - 1)):        # the largest that fit
+        assert len(greedy(m, prompt, new, x=False, ext=False)[0]) == new

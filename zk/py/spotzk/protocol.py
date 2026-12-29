@@ -7,7 +7,7 @@ import json
 import math
 
 import numpy as np
-from ivl.engine import Trace, greedy, ptr  # noqa: F401
+from ivl.engine import Trace, greedy, ptr, token_numbers  # noqa: F401
 
 from .core import Request, lib
 
@@ -28,7 +28,7 @@ class Served:
     """One finished request at the provider: N tokens, of which the first `plen` are the prompt; N - 1 positions have keys and values."""
 
     def __init__(self, tokens, plen, K, V, seed=None):
-        self.tokens, self.plen = np.asarray(tokens, np.int32), int(plen)
+        self.tokens, self.plen = token_numbers(tokens), int(plen)
         self.n = len(self.tokens) - 1
         self.rq = Request(self.tokens, K, V, self.n, seed)
 
@@ -38,8 +38,11 @@ class Served:
 
 
 def serve(m, prompt, new, Tmax=None):
-    """Greedy decoding with the integer engine."""
-    prompt = np.ascontiguousarray(prompt, np.int32)
+    """Greedy decoding with the integer engine. A client writes the prompt and says how many tokens he wants: ValueError, before the engine reads anything,
+    for a token that the model does not have, an empty prompt or answer, and more positions than the model or the trace has."""
+    prompt = token_numbers(prompt, m.V)
+    if new < 1 or len(prompt) + new - 1 > min(m.N, Tmax or m.N):
+        raise ValueError(f"a prompt of {len(prompt)} tokens and an answer of {new} do not fit")
     tr = Trace(m, Tmax or len(prompt) + new, x=False, ext=False)
     out, tr = greedy(m, prompt, new, tr)
     tok = np.concatenate([prompt, out])
@@ -47,14 +50,14 @@ def serve(m, prompt, new, Tmax=None):
 
 
 def request_hash(prompt, seed_hash, new):
-    return keccak(b"spot request" + u32(len(prompt), new) + u32(*prompt) + seed_hash)
+    return keccak(b"spot request" + u32(len(prompt), new) + u32(*token_numbers(prompt)) + seed_hash)
 
 
 def challenge(seed, req_hash, root, tokens, n, k, order="sorted"):
     """k different positions of 1 .. n - 1, uniform, from Keccak in counter mode with rejection; sorted, or in the order drawn."""
     m, out, c = n - 1, [], 0
     lim = (1 << 64) // m * m
-    base = keccak(b"spot challenge" + seed + req_hash + root + keccak(u32(*tokens)))
+    base = keccak(b"spot challenge" + seed + req_hash + root + keccak(u32(*token_numbers(tokens))))
     while len(out) < k:
         h = keccak(base + u32(c))
         c += 1

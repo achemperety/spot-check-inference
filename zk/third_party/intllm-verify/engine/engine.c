@@ -636,8 +636,16 @@ void ivl_lm(const Model *m, long n, const int16_t *hf, int32_t *arg, int64_t *lo
     free(acc);
 }
 
-void ivl_embed(const Model *m, long n, const int32_t *tok, int32_t *x) {
+/* A token number comes from outside and is used as a row of the embedding */
+static int tokens_ok(const Model *m, long n, const int32_t *tok) {
+    for (long t = 0; t < n; t++) if (tok[t] < 0 || tok[t] >= m->V) return 0;
+    return 1;
+}
+/* 0; -1 if a token is outside 0 .. V - 1: then the embedding was not read */
+int ivl_embed(const Model *m, long n, const int32_t *tok, int32_t *x) {
+    if (!tokens_ok(m, n, tok)) return -1;
     for (long t = 0; t < n; t++) memcpy(x + t * m->d, m->E + (long)tok[t] * m->d, (size_t)m->d * 4);
+    return 0;
 }
 void ivl_norm_rows(const Model *m, long n, const int32_t *x, int16_t *h, int32_t *eh) {
 #pragma omp parallel for schedule(static) if (n > 4)
@@ -645,11 +653,13 @@ void ivl_norm_rows(const Model *m, long n, const int32_t *x, int16_t *h, int32_t
 }
 
 /* Append n tokens to the state. hook(l, ctx), if given, runs after layer l with the tensors of that layer in place
- * (the provider hashes there, while the rows are still in cache). Returns seconds spent in the hook. */
+ * (the provider hashes there, while the rows are still in cache). Returns seconds spent in the hook. Refused before the model
+ * is read: -1 if the tokens do not fit into the state or the context, -2 if there is none or one is outside 0 .. V - 1. */
 double ivl_forward(const Model *m, State *S, const int32_t *tok, long n, int flags, void (*hook)(void *, int, long, long), void *ctx) {
     const long d = m->d, hd = m->hd, KV = m->KV, gh = m->H / KV, od = m->H * hd, T0 = S->pos, TM = S->Tmax;
     double th = 0;
-    if (T0 + n > TM || T0 + n > m->N) return -1;
+    if (n > TM - T0 || n > m->N - T0) return -1;
+    if (n < 1 || !tokens_ok(m, n, tok)) return -2;
     int32_t *x = aligned_alloc(64, (size_t)(n * d * 4)), *eh = malloc((size_t)n * 4), *tpos = malloc((size_t)n * 4), *sol = malloc((size_t)n * 4);
     int16_t *h = aligned_alloc(64, (size_t)(n * d * 2)), *rq = aligned_alloc(64, (size_t)(n * od * 2));
     int16_t *ol = S->O ? NULL : aligned_alloc(64, (size_t)(n * od * 2));
