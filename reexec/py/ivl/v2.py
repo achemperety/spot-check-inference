@@ -48,7 +48,8 @@ class V2:
 
     def __init__(self, m, rice=True):
         self.rice = rice
-        assert m.d == m.od and m.KV <= 4 and m.hd == 64
+        if m.d != m.od or m.KV > 4 or m.hd != 64:            # with more key-value heads two leaves would share a slot, and the root covers only one of them
+            raise ValueError("scheme v2 takes heads of 64 values, as many as fill a row, and at most four key-value heads; this model has others")
         self.m = m
         self.lam = math.ceil(math.log(m.L + 1, 4) - 1e-9)
         self.bK, self.bV, self.bO = m.hd * 12 // 8, m.hd * 10 // 8, m.gd * 10 // 8 + 5

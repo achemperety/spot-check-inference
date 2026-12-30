@@ -8,7 +8,7 @@ import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "third_party", "intllm-verify", "py"))
-from ivl.engine import IntModel, Trace, load_lib as _engine, ptr  # noqa: E402
+from ivl.engine import F_NO_LM, IntModel, Trace, load_lib as _engine, ptr, token_numbers  # noqa: E402
 
 LIB = os.environ.get("SPOT_LIB", os.path.join(ROOT, "prover", "libspot.so"))
 NAMES = "T kP kN xtmax bos lc ln padU maxD mD exD qD qs qw qi gs gi ga m1 kf li mf Tw lnw padw jw qr padD al".split()
@@ -109,9 +109,11 @@ class Request:
     """What the provider keeps of one request: tokens, keys, values and the secret seed of the padding."""
 
     def __init__(self, tokens, K, V, n, seed=None):
-        self.tok = np.ascontiguousarray(tokens, np.int32)
+        self.tok = token_numbers(tokens)
         self.K, self.V, self.n = K, V, int(n)
         self.Tmax = K.shape[2]
+        if not 1 <= self.n <= self.Tmax:
+            raise ValueError("a request has at least one position, and keys and values for all of them")
         self.seed = np.frombuffer(seed or os.urandom(32), np.uint8).copy()
         self.used = 0                                       # proofs made so far: each consumes one random row of the commitment
 
@@ -128,8 +130,7 @@ class Prover:
         self.params = dict(PRESETS[preset], T=T, **{k: v for k, v in over.items()})
         self.T = T
         b = Trace(self.m, 1, x=False, ext=False)
-        bos = np.array([self.params["bos"]], np.int32)
-        self.m.lib.ivl_forward(self.m.ref, C.byref(b.c), ptr(bos), 1, 2, None, None)
+        b.forward([self.params["bos"]], F_NO_LM)
         self.K0, self.V0 = np.ascontiguousarray(b.K[:, :, 0]), np.ascontiguousarray(b.V[:, :, 0])
         self.h = lib().sz_new(self.m.ref, C.byref(CParams(**self.params)), ptr(self.K0), ptr(self.V0))
         if not self.h:
@@ -176,6 +177,7 @@ class Prover:
         """cols: (request, t, token, next token, 1 if token t+1 was generated). Returns proof, roots; None if a column is outside the provable range."""
         if any(r.used >= self.params["mD"] for r in reqs):
             raise RuntimeError("this request commitment has no unused random row left")
+        token_numbers(integers(cols, 5 * len(cols)).reshape(-1, 5)[:, 2:4].ravel(), self.m.V)
         rs = (CReq * len(reqs))(*[r.c() for r in reqs])
         self.uses = [r.used for r in reqs]
         cs = (CCol * len(cols))(*[CCol(*map(int, c)) for c in cols])
@@ -236,6 +238,7 @@ class Verifier:
         try:
             us, n = (integers(v, len(roots)) for v in ([0] * len(roots) if uses is None else uses, ns))
             cs = integers(cols, 5 * len(cols))
+            token_numbers(cs.reshape(-1, 5)[:, 2:4].ravel(), int(self.pub[6]))
             r = integers([np.frombuffer(x, np.uint8) for x in roots], 32 * len(roots), np.uint8)
         except ValueError:
             self.why = "bad statement"
@@ -249,8 +252,8 @@ class Verifier:
 def check_column(pr, served, t):
     """0: every lookup of this column holds and its keys and values are the committed ones; 1: outside the provable range or not greedy; 2: wrong."""
     tt, oo = np.array([t], np.int32), np.array([int(t + 1 >= served.plen)], np.int32)
-    q = served.rq
-    return lib().sz_check(vp(pr.h), ptr(served.tokens), ptr(q.K), ptr(q.V), served.n, q.Tmax, ptr(tt), ptr(oo), 1)
+    q, tok = served.rq, token_numbers(served.tokens, pr.m.V)
+    return lib().sz_check(vp(pr.h), ptr(tok), ptr(q.K), ptr(q.V), served.n, q.Tmax, ptr(tt), ptr(oo), 1)
 
 
 def shape_only(dims, params, B=1, key=True):
@@ -290,7 +293,8 @@ def revealed(ver, roots, ns, cols, proof, uses):
     lib().sz_log(vp(ver.h), None, 1, None)
     ok = ver.verify(roots, ns, cols, proof, uses)
     lib().sz_log(vp(ver.h), None, 0, None)
-    assert ok, ver.why
+    if not ok:
+        raise ValueError(ver.why)
     r = {}
     for k in KINDS:
         n = lib().sz_log(vp(ver.h), k.encode(), 0, None)

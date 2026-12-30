@@ -1443,7 +1443,8 @@ struct Ctx {
     int *E;
     int16_t *cs, *sn, *etab, *silu;
     u8 *Kc, *Vc, *Ocap = nullptr, *HFcap = nullptr, *X;
-    int *last, *x, *av = nullptr, *arg, *rows, *rs;
+    int *last, *x, *av = nullptr, *arg, *rows, *rs; /* last[slot]: the greedy token computed last in this slot, by whatever request was there */
+    std::vector<int> next; /* the one position of each slot at which ivg_forward may use last[slot], or -1 */
     int2 *info;
     int16_t *y;
     i64 *lmv;
@@ -1622,7 +1623,7 @@ Ctx *ivg_open(int dev, const int *dims, int B, int Tmax, int maxrows, int maxlm,
         delete c;
         return nullptr;
     }
-    c->B = B; c->Tmax = Tmax; c->maxrows = maxrows; c->maxlm = maxlm;
+    c->B = B; c->Tmax = Tmax; c->maxrows = maxrows; c->maxlm = maxlm; c->next.assign(B, -1);
     c->qkv.resize(c->L); c->o.resize(c->L); c->gu.resize(c->L); c->dn.resize(c->L);
     for (auto v : {&c->a1, &c->a2, &c->rq, &c->rk, &c->si}) v->resize(c->L);
     const size_t R = c->R = (maxrows + 16 * PADN - 1) / (16 * PADN) * (16 * PADN), Km = std::max({c->d, c->f, c->od}), cells = (size_t)c->L * B * Tmax;
@@ -1798,20 +1799,33 @@ int ivg_profile_read(Ctx *c, char *buf, int cap) {
     return (int)s.size();
 }
 
-/* Append N rows. Row i belongs to request slot[i] at position pos[i]; rows of one request must be consecutive positions that
- * follow what the slot holds. tok[i] < 0 takes the last greedy token of the slot. Logits for the rows lmrow[0..nlm-1]
- * (nlm = -1: all rows). Everything is queued; ivg_tokens waits and returns the greedy tokens. */
+/* Append N rows. Row i belongs to request slot[i] at position pos[i]; a request starts at position 0, and its rows must be
+ * consecutive positions that follow what the slot holds. Logits for the rows lmrow[0..nlm-1] (nlm = -1: all rows).
+ * tok[i] = -1, for decode steps, takes the last greedy token of the slot. That may still be the token of the request that had the
+ * slot before, perhaps another client's. So -1 is accepted only where this request has computed it: in the row directly after the
+ * slot's last one, if that was the slot's only row with logits in its call.
+ * Everything is queued; ivg_tokens waits and returns the greedy tokens. Returns 0, or before anything is queued -1: no rows, or more
+ * than there is room for; -2: a slot, position, token or row that does not exist; -3: a token -1 that is not accepted. */
 int ivg_forward(Ctx *c, int N, const int *slot, const int *pos, const int *tok, int nlm, const int *lmrow) {
-    if (N < 1 || N > c->maxrows || (nlm < 0 ? N : nlm) > c->maxlm) return -1;
+    const int nl = nlm < 0 ? N : nlm;
+    if (N < 1 || N > c->maxrows || nl > c->maxlm) return -1;
     int count[4] = {0, 0, 0, 0}, Smax = 0; /* rows by length: up to 128, 256, 384, 512 keys */
     bool single = N <= c->smallmax;        /* a decode step: every row is the only one of its request */
     std::vector<char> seen(c->B, 0);
     for (int i = 0; i < N; i++) {
-        if (slot[i] < 0 || slot[i] >= c->B || pos[i] < 0 || pos[i] >= c->Tmax || pos[i] >= c->N || tok[i] >= c->V) return -2;
+        if (slot[i] < 0 || slot[i] >= c->B || pos[i] < 0 || pos[i] >= c->Tmax || pos[i] >= c->N || tok[i] < -1 || tok[i] >= c->V) return -2;
+        if (tok[i] < 0 && (seen[slot[i]] || pos[i] != c->next[slot[i]])) return -3;
         Smax = std::max(Smax, pos[i] + 1);
         count[pos[i] >> 7]++;
         if (seen[slot[i]]) single = false;
         seen[slot[i]] = 1;
+    }
+    for (int r = 0; r < nlm; r++) if (lmrow[r] < 0 || lmrow[r] >= N) return -2;
+    std::vector<int> end(c->B, 0), got(c->B, 0); /* of each slot: the position behind its last row, its rows with logits */
+    for (int i = 0; i < N; i++) { end[slot[i]] = pos[i] + 1; c->next[slot[i]] = -1; }
+    for (int r = 0; r < nl; r++) { /* two rows with logits write last[] in any order */
+        const int i = nlm < 0 ? r : lmrow[r], s = slot[i];
+        c->next[s] = ++got[s] == 1 && pos[i] + 1 == end[s] ? end[s] : -1;
     }
     int *h = c->h_rows, at[4] = {0, count[0], count[0] + count[1], count[0] + count[1] + count[2]};
     memcpy(h, slot, (size_t)N * 4); memcpy(h + N, pos, (size_t)N * 4); memcpy(h + 2 * N, tok, (size_t)N * 4);
@@ -1845,7 +1859,6 @@ int ivg_forward(Ctx *c, int N, const int *slot, const int *pos, const int *tok, 
         cp.msg = c->HFcap;
         LAUNCH(c, "hfcap", k_norm, N, 1, 1, nth, 12 * (nth / 32) + 16, c->x, nullptr, c->d, c->act, nullptr, 0, nullptr, cp, NOPRE);
     }
-    const int nl = nlm < 0 ? N : nlm;
     if (nl) {
         launch_norm(c, 4, c->lm, nl, dl, none);
         gemm_lm(c, nl);
@@ -1989,6 +2002,7 @@ int ivg_test_gemm(Ctx *c, int kind, int l, int N, const int16_t *X, const int *e
         put(c, c->rows, z.data(), (size_t)N * 4); c->sync();
         gemm_lm(c, N);
         LAUNCH(c, "t", k_argmax, N, 1, 1, 32, 0, c->lmv, lm_blocks(c, N), nullptr, c->rows, c->arg, c->last);
+        c->next[0] = -1; /* that was no request's token */
         get(c, out, c->arg, (size_t)N * 4); c->sync();
     }
     memset(h.data(), 0, h.size()); /* the int8 layout must never meet anything but digits */

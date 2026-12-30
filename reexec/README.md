@@ -13,7 +13,7 @@ share of requests, and an on-chain dispute that ends in one integer step.
 
 ## Set-up
 
-Linux on x86-64 with gcc, clang, Python 3.11 or newer, Node. AVX-512 (VNNI, VBMI) and AMX are used if present; everything also runs, slowly, on plain SSE2.
+Linux on x86-64 with gcc, g++, clang, Python 3.11 or newer, Node. AVX-512 (VNNI, VBMI) and AMX are used if present; everything also runs, slowly, on plain SSE2.
 
 ```bash
 pip install numpy scipy cffi pytest tokenizers==0.23.3 web3 pycryptodome
@@ -29,7 +29,7 @@ The Python code finds `forge` and `anvil` on the PATH or in `~/tools/bin`, and t
 ## Run
 
 ```bash
-make test          # one command: builds everything, exports a tiny random model, runs all tests (about a minute)
+make test          # one command: builds everything, exports a tiny random model, runs all tests (about two minutes)
 make export-real   # exports the 1.1B model; needs MODEL=<dir with model.safetensors, config.json, tokenizer.json>
 make matrix        # repeats every measurement, then writes RESULTS.md, ITERATIONS.md, SPEC.md, REPORT.md (about 35 minutes, 15 GB of memory)
 make report        # only the last part, from the JSON files in results/final

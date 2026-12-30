@@ -229,7 +229,8 @@ class Tape:
             n = self.lanes(t) * t.leaves
             if len(a) < n:
                 a = self.v[i] = np.concatenate([a, np.zeros(n - len(a), np.int64)])
-            assert np.array_equal(a, sat(a, t.bits)) or t.bits == 64, t.name
+            if t.bits != 64 and not np.array_equal(a, sat(a, t.bits)):          # rows that the other side opened may be anything
+                raise ValueError(f"{t.name}: a value outside its number format")
             if t.bits == 64:
                 b = a.astype(">i8").view(np.uint8)
             elif t.bits == 32:

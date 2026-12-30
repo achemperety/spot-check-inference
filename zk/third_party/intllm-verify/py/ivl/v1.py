@@ -19,11 +19,15 @@ class V1:
     def __init__(self, m):
         self.m = m
         self.nX, self.nO = m.d * 4 // 128, m.od * 2 // 128
-        assert m.hd == 64 and m.d % 64 == 0
+        if m.hd != 64 or m.d % 64:
+            raise ValueError("scheme v1 takes heads of 64 values and rows of a multiple of 64; this model has others")
         # A token has slots 64 to 127 for its output row and 128 to 255 for its residual row. A longer row would run into
         # the next one, and of two leaves in one slot the root covers only one.
         if self.nO > 64 or self.nX > 128:
             raise ValueError("scheme v1 has room for rows of at most 4,096 values; this model has wider ones")
+        # Every layer takes a 64th of the tree. The leaves of further layers would lie outside it, and the root does not change with what lies there.
+        if m.L > 64:
+            raise ValueError("scheme v1 has room for 64 layers; this model has more")
 
     def tau(self, n):
         return max(1, math.ceil(math.log(max(n, 2), 4) - 1e-9))

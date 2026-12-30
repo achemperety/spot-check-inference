@@ -1,9 +1,9 @@
 """ctypes binding of the C engine and the `.imodel` loader."""
 import ctypes as C
 import json
+import math
 import mmap
 import os
-import struct
 import threading
 import weakref
 
@@ -36,6 +36,15 @@ def ptr(a):
     return a.ctypes.data_as(P) if a is not None else None
 
 
+def token_numbers(x, V=1 << 31):
+    """x as the int32 array that the engine reads. Token numbers come from outside, and the engine uses them as rows of the embedding: ValueError unless
+    x is a list of whole numbers in 0 .. V - 1, at least one. The conversion alone would turn 2^32 + 5 into 5 and 1.5 into 1."""
+    a = np.asarray(x)
+    if a.ndim != 1 or not a.size or a.dtype.kind not in "iu" or int(a.min()) < 0 or int(a.max()) >= V:
+        raise ValueError(f"tokens must be whole numbers from 0 to {V - 1}, at least one")
+    return np.ascontiguousarray(a, np.int32)
+
+
 def load_lib(build="libivl.so"):
     lib = C.CDLL(os.path.join(ROOT, "engine", build))
     lib.ivl_build.restype = C.c_char_p
@@ -63,9 +72,65 @@ def load_lib(build="libivl.so"):
 
 def read_header(path):
     with open(path, "rb") as fh:
-        assert fh.read(8) == b"IMODEL1\0"
-        (n,) = struct.unpack("<Q", fh.read(8))
+        if fh.read(8) != b"IMODEL1\0":
+            raise ValueError("this is not a model file")
+        n = int.from_bytes(fh.read(8), "little")
+        if n > os.path.getsize(path) - 16:
+            raise ValueError("this file ends before its header does")
         return json.loads(fh.read(n)), 16 + n
+
+
+def tensor_places(hdr, size):
+    """(position, type, shape) of every tensor of a model file, by name. engine.c gets bare pointers and the sizes in the header, and reads as much as these
+    say: ValueError unless each tensor has the type and shape that follow from them, starts at a multiple of 128 bytes as tools/export_model.py writes it, and
+    ends before the next one starts and within the `size` bytes that follow the header."""
+    c, b, have = hdr["cfg"], hdr["bits"], hdr["tensors"]
+    L, d, f, H, KV, hd, V, N, act, idx = sizes = [c[k] for k in ("L", "d", "f", "H", "KV", "hd", "V", "N")] + [b["act"], b["exp_index"]]
+    if any(type(x) is not int or x < 1 for x in sizes) or max(act, idx) > 30 or len(have) != 6 + len(WK) * L:
+        raise ValueError("the header has sizes that are no whole numbers above 0, or not as many tensors as its layers need")
+    od, kv = H * hd, KV * hd
+    shape = {"E": (V, d), "lm": (V, d), "c_lm": (V,), "cos": (N, hd), "sin": (N, hd), "exp_tab": (1 << idx,)}
+    layer = {"wq": (od, d), "wk": (kv, d), "wv": (kv, d), "wo": (d, od), "wg": (f, d), "wu": (f, d), "wd": (d, f), "silu": (1 << act,),
+             "c_q": (od,), "c_k": (kv,), "c_v": (kv,), "c_o": (d,), "c_g": (f,), "c_u": (f,), "c_d": (d,)}
+    shape.update((f"{k}.{l}", n) for l in range(L) for k, n in layer.items())
+    out, end = {}, 0
+    for name, i in have.items():
+        dt = "int32" if name == "E" or name.startswith("c_") else "int16"
+        if name not in shape or i["dtype"] != dt or i["shape"] != list(shape[name]) or type(i["offset"]) is not int:
+            raise ValueError(f"tensor {name}: not the type and shape that the sizes in the header ask for")
+        out[name] = i["offset"], np.dtype(dt), shape[name]
+    for name, (at, dt, n) in sorted(out.items(), key=lambda t: t[1][0]):
+        if at % 128 or at < end:
+            raise ValueError(f"tensor {name}: does not start where a tensor can start, or lies on another one")
+        end = at + math.prod(n) * dt.itemsize
+    if end > size:
+        raise ValueError(f"tensor {name}: ends outside the file")
+    return out
+
+
+def check_numbers(hdr):
+    """The numbers of a header that are not the size of a tensor. The engine takes them as they are. Most wrong ones would not stop it: it would compute something
+    else than the header describes. ValueError unless each lies between its two limits, which follow from the lines named here."""
+    c, b, w, layers = hdr["cfg"], hdr["bits"], hdr["bits"].get("w"), hdr.get("layers")
+    if not isinstance(w, dict) or not isinstance(layers, list) or len(layers) != c["L"] or not all(isinstance(x, dict) for x in layers):
+        raise ValueError("the header does not give the widths of the weights and the shifts of each layer")
+    bits = {"act": (1, 10),                              # commit.c:155 and 171 (cm_v2_leaves) pack values and output rows at 10 bits: a higher bit would be lost
+            "resid": (1, 22),                            # engine.c:423 (ivl_norm) multiplies a residual by a mantissa of up to 2^9, in 32 bits
+            "qk": (1, 12),                               # commit.c:155 (cm_v2_leaves) packs keys at 12 bits
+            "prob": (0, 14),                             # engine.c:483 (att_soft) keeps a probability, which can be 2^prob, in 16 bits
+            "exp_index": (1, 30),                        # engine.c:468 (att_soft) computes 1 << exp_index in 32 bits
+            "norm_trunc": (10, 10),                      # engine.c:416 (ivl_norm) does not ask the header: always 10
+            "rsqrt": (9, 9)}                             # engine.c:66 (ivl_rsqrt) neither: always a mantissa from 2^8 to 2^9
+    numbers = [(k, b.get(k), *v) for k, v in bits.items()]
+    numbers += [(f"w of {k}", w.get(k), 1, 10) for k in (*WK[:7], "lm")]         # engine.c:210 (ivl_alt_add) packs the weights at 10 bits for `accelerate`
+    for l, x in enumerate(layers):                       # engine.c:46 (rs64), in 64 bits: a 32-bit number has room to move left by 32, and 1 << (k - 1) up to k = 63
+        numbers += [(f"{k} of layer {l}", x.get(k), -32, 63) for k in ("sh_a1", "sh_a2", "sh_rq", "sh_rk", "sh_idx")]
+    numbers += [("had_block", c.get("had_block"), 1, 4096)]                      # engine.c:429 (fwht) adds up as many products of two 10-bit numbers, in 32 bits
+    for what, x, lo, hi in numbers:
+        if type(x) is not int or not lo <= x <= hi:
+            raise ValueError(f"{what}: the engine can work with {lo} to {hi}, the header says {x!r}")
+    if c["had_block"] & c["had_block"] - 1 or c["f"] % c["had_block"]:           # engine.c:427, 606, 746: blocks of a power of two, up to the end of a row
+        raise ValueError(f"had_block: the engine needs a power of two that divides a row of {c['f']} values, the header says {c['had_block']}")
 
 
 def alloc(nbytes):
@@ -94,6 +159,9 @@ class IntModel:
     def __init__(self, path, lib=None, _share=None):
         self.path, self.lib = path, lib or load_lib()
         self.hdr, base = read_header(path)
+        size = os.path.getsize(path) - base if _share is None else _share.nbytes
+        places = tensor_places(self.hdr, size)               # before anything else is read, and long before the engine gets a pointer
+        check_numbers(self.hdr)
         c = self.hdr["cfg"]
         self.L, self.d, self.f, self.H, self.KV, self.hd, self.V, self.N = (c[k] for k in ("L", "d", "f", "H", "KV", "hd", "V", "N"))
         if self.hd != 64 or self.H < 1 or self.KV < 1 or self.H % self.KV:
@@ -102,7 +170,6 @@ class IntModel:
         if max(self.d, self.od, self.f) > 8192:              # so at most 128 heads, and KV_MAX = 128 in engine.c
             raise ValueError("the row buffers in engine.c hold 8,192 values; this model has wider rows")
         if _share is None:
-            size = os.path.getsize(path) - base
             self.buf = alloc(size)
             with open(path, "rb") as fh:
                 fh.seek(base)
@@ -112,10 +179,8 @@ class IntModel:
         else:
             self.buf = _share
         self.t = {}
-        for name, i in self.hdr["tensors"].items():
-            dt = np.dtype(i["dtype"])
-            n = int(np.prod(i["shape"]))
-            self.t[name] = self.buf[i["offset"]:i["offset"] + n * dt.itemsize].view(dt).reshape(i["shape"])
+        for name, (at, dt, shape) in places.items():
+            self.t[name] = self.buf[at:at + math.prod(shape) * dt.itemsize].view(dt).reshape(shape)
         self.lay = (CLayer * self.L)()
         for l in range(self.L):
             for k in WK:
@@ -169,9 +234,9 @@ class IntModel:
 
     # ---- single-unit helpers used by the verifier (n rows at a time)
     def embed(self, tok):
-        tok = np.ascontiguousarray(tok, np.int32)
+        tok = token_numbers(tok, self.V)
         x = np.empty((len(tok), self.d), np.int32)
-        self.lib.ivl_embed(self.ref, len(tok), ptr(tok), ptr(x))
+        self.lib.ivl_embed(self.ref, len(tok), ptr(tok), ptr(x))     # checks them again; a library built from an older engine returns nothing
         return x
 
     def norm(self, x):
@@ -252,16 +317,23 @@ class Trace:
         return self.c.pos
 
     def forward(self, tokens, flags=0, hook=None, ctx=None, model=None):
-        tok = np.ascontiguousarray(tokens, np.int32)
         m = model or self.m
-        r = m.lib.ivl_forward(m.ref, C.byref(self.c), ptr(tok), len(tok), flags, hook, ctx)
-        if r < 0:
+        tok = token_numbers(tokens, m.V)
+        if self.pos + len(tok) > min(self.Tmax, m.N):
             raise ValueError("sequence too long")
+        r = m.lib.ivl_forward(m.ref, C.byref(self.c), ptr(tok), len(tok), flags, hook, ctx)
+        if r < 0:                                            # its own check of the same
+            raise ValueError("the engine refuses these tokens")
         return r
 
 
 def greedy(m, prompt, n_new, tr=None, **kw):
-    """Prefill, then one-token decode steps. Returns (generated tokens, trace)."""
+    """Prefill, then one-token decode steps. Returns (generated tokens, trace). ValueError, before anything is computed, if the prompt holds a token that the
+    model does not have, or is empty, or does not fit together with the answer (whose last token is not read again)."""
+    prompt = token_numbers(prompt, m.V)
+    rows = len(prompt) + max(n_new, 1) - 1
+    if rows > m.N or tr and tr.pos + rows > min(tr.Tmax, m.N):
+        raise ValueError("sequence too long")
     tr = tr or Trace(m, len(prompt) + n_new, **kw)
     tr.forward(prompt)
     out = [int(tr.ARG[tr.pos - 1])]

@@ -10,7 +10,7 @@ from ivl import chain as base
 from ivl.chain import tool
 from web3 import Web3
 
-from .protocol import keccak, u32
+from .protocol import keccak, token_numbers, u32
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CONTRACTS = os.path.join(ROOT, "contracts")
@@ -76,7 +76,8 @@ def key(pub, tree=None):
 
 
 def statement(root, n, use, col):
-    _, t, tok, _, out = col
+    _, t, tok, nxt, out = col
+    token_numbers([tok, nxt])                                             # whole numbers; whether the model has them is for the contract to say
     return root + u32(n, use, t, tok, out)
 
 

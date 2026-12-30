@@ -12,7 +12,8 @@ STEP = 1 << 24
 
 
 def read_header(fh):
-    assert fh.read(8) == b"IMODEL1\0"
+    if fh.read(8) != b"IMODEL1\0":
+        raise ValueError("this is not a model file")
     (n,) = struct.unpack("<Q", fh.read(8))
     raw = fh.read(n)
     return raw, json.loads(raw), 16 + n
@@ -25,7 +26,8 @@ def bits_of(name, i):
 def pack_block(v, b):               # 4 x 10 or 2 x 20 bits -> 5 bytes
     k = 40 // b
     u = (v.astype(np.int64) + (1 << (b - 1))).astype(np.uint64)
-    assert int(u.max()) < 1 << b
+    if int(u.max()) >= 1 << b:
+        raise ValueError(f"a value does not fit into {b} bits")
     u = u.reshape(-1, k)
     x = u[:, 0].copy()
     for j in range(1, k):
@@ -63,7 +65,8 @@ def pack(src, dst):
         fo.write(b"IPACK001" + struct.pack("<QQ", len(raw), size) + bytes(32) + raw)
         for n, i, gap, nb in layout(hdr, size):
             g = fi.read(gap); H.update(g)
-            assert not any(g)
+            if any(g):
+                raise ValueError("there is something between the tensors of this file, which the packed file would lose")
             b = bits_of(n, i) if n else 0
             while nb:
                 r = fi.read(min(nb, STEP)); H.update(r); nb -= len(r)
@@ -75,7 +78,8 @@ def pack(src, dst):
 def unpack(src, dst):
     H = hashlib.sha256()
     with open(src, "rb") as fi, open(dst, "wb") as fo:
-        assert fi.read(8) == b"IPACK001"
+        if fi.read(8) != b"IPACK001":
+            raise ValueError("this is not a packed model")
         n, size = struct.unpack("<QQ", fi.read(16))
         want, raw = fi.read(32), fi.read(n)
         hdr = json.loads(raw)
